@@ -108,12 +108,11 @@ def plot(rows, out):
     ax.hist(wm_mc, bins=bins, color=style.C[1], alpha=0.6, label="MC: z ~ N(0, I)")
     ax.hist(wm_is, bins=bins, color=style.C[0], alpha=0.6, label="IS: z ~ N(z*, I)")
     ax.axvline(0, color=style.TEXT, lw=1)
-    ax.text(2, ax.get_ylim()[1] * 0.85, "write fails\n(WM < 0) <-", ha="right", fontsize=8)
+    ax.text(-10, ax.get_ylim()[1] * 0.9, "<- write fails (WM < 0)", ha="right", fontsize=8, color=style.TEXT2)
     ax.set_xlabel("write margin [mV]")
     ax.set_ylabel("samples")
-    ax.set_title(f"{r['case']}: shifting the sampling density to the MPFP puts ~half the samples in the "
-                 f"failure region", fontsize=8.5)
-    ax.legend(fontsize=8)
+    ax.set_title(f"{r['case']}\nIS shifts the sampling density to the MPFP: ~half the samples fail", fontsize=9)
+    ax.legend(fontsize=8, loc="center left")
     style.save(fig, "w10_is_shift.png", out)
 
 

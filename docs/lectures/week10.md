@@ -271,13 +271,15 @@ lobe 1 alone (a smooth function) and mirrors it.
 | Case | β (HL-RF) | FORM $k\,\Phi(-\beta)$ | IS (n = 2000) | brute-force MC |
 |---|---|---|---|---|
 | A: write, Week-3 cell, 0.8 V | 2.89 | 1.9e-3 | 1.8e-3 ± 0.08e-3 | 1.6e-3 ± 0.2e-3 (n = 40,000, 65 fails) |
-| B: read SNM < 160 mV, aggressive cell (0.42/0.84/0.42), 1.0 V | 2.04 | 4.1e-2 (k = 2) | 2.2e-2 ± 0.1e-2 | 2.3e-2 ± 0.1e-2 (n = 20,000) |
+| B: read SNM < 160 mV, aggressive cell (0.42/0.84/0.42), 1.0 V | 2.04 | 4.1e-2 (k = 2) | 2.2e-2 ± 0.1e-2 | 2.3e-2 ± 0.12e-2 (n = 16,000, 372 fails) |
+| C: write, Week-3 cell, 0.9 V (lab operating point) | 4.47 | 3.9e-6 | 2.0e-6 ± 0.11e-6 | would need ~1.8e8 samples |
 
-In case A, IS with 2000 samples has a 4 % relative error. MC with 20× more samples has a 12 % error.
-In case B the boundary is strongly curved, so FORM is off by 2×, while IS (which uses the exact
-limit state at every sample) agrees with MC. At the lab's operating point (0.9 V, β ≈ 4.5 for write)
-brute force is already impractical. The tutorial reports the IS-only estimate and the MC sample
-count it would replace.
+In case A, IS with 2000 samples (4.3 s including the MPFP search) has a 4 % relative error. MC with
+20× more samples (92 s) has a 12 % error. IS and MC agree within about one combined standard error
+in both A and B. In case B the boundary is strongly curved, so FORM is off by 2×, while IS (which
+uses the exact limit state at every sample) agrees with MC. In case C, at the lab's operating point,
+brute force would need about $1.8\times10^8$ samples for the 6 % relative error that IS reaches with
+2000. Again FORM is 2× pessimistic.
 
 ## 6. Multi-agent patterns for sizing
 

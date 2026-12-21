@@ -157,7 +157,8 @@ Note: Kanj, Joshi and Nassif, DAC 2006: mixture importance sampling for SRAM.
 | Case | β | FORM | IS, n = 2000 | MC |
 |---|---|---|---|---|
 | A: write, 0.8 V | 2.89 | 1.9e-3 | 1.8e-3 ± 4 % | 1.6e-3 ± 12 % (n = 40k) |
-| B: read < 160 mV, 1.0 V | 2.04 | 4.1e-2 | 2.2e-2 ± 4 % | 2.3e-2 ± 5 % (n = 20k) |
+| B: read < 160 mV, 1.0 V | 2.04 | 4.1e-2 | 2.2e-2 ± 4 % | 2.3e-2 ± 5 % (n = 16k) |
+| C: write, 0.9 V | 4.47 | 3.9e-6 | 2.0e-6 ± 6 % | needs ~1.8e8 |
 
 FORM gives the direction, IS gives the number
 
