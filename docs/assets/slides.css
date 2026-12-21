@@ -1,0 +1,13 @@
+.reveal { font-size: 30px; }
+.reveal h1 { font-size: 1.7em; color: #12284c; }
+.reveal h2 { font-size: 1.25em; color: #12284c; }
+.reveal h3 { font-size: 1.0em; color: #1f4e9c; }
+.reveal pre { font-size: 0.55em; width: 100%; box-shadow: none; }
+.reveal code { font-size: 0.9em; }
+.reveal table { font-size: 0.65em; }
+.reveal li { margin: 0.18em 0; }
+.reveal .small, .reveal small { font-size: 0.65em; }
+.reveal img { max-height: 520px; }
+.reveal blockquote { width: 90%; font-size: 0.8em; background: #f3f6fb; border-left: 6px solid #1f4e9c; box-shadow: none; }
+.acd-footer { position: fixed; bottom: 8px; left: 14px; font-size: 13px; color: #888; z-index: 30; }
+.acd-footer a { color: #1f4e9c; text-decoration: none; }

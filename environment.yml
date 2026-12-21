@@ -1,0 +1,29 @@
+# Course environment:  conda env create -f environment.yml && conda activate acd
+# Python side of the course. EDA binaries live in a second env (environment-eda.yml)
+# because the LiteX-Hub EDA builds pin Python 3.8. setup/install.sh wires both together.
+# macOS / Windows: use WSL2 (Windows) or the IIC-OSIC-TOOLS container (see docs/setup.md).
+name: acd
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - numpy
+  - scipy
+  - matplotlib
+  - pandas
+  - scikit-learn
+  - pyyaml
+  - requests
+  - pytest
+  # --- local LLM serving (CPU build; see docs/offline-agents.md for GPU) ---
+  - conda-forge::llama.cpp
+  - pip
+  - pip:
+      - pyscf
+      - ase
+      - devsim
+      - gdstk
+      - ciel                # SKY130 PDK manager:  ciel enable --pdk sky130 <version>
+      - mkdocs-material
+      - pymdown-extensions
+      - -e .

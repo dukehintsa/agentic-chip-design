@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "acd"
+version = "0.1.0"
+description = "Offline-first helpers for the course 'Agentic Chip Design: Atoms to Systems'"
+requires-python = ">=3.9"
+dependencies = []
+
+[tool.setuptools]
+packages = ["acd"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,109 @@
+site_name: "Agentic Chip Design: Atoms to Systems"
+site_description: From first-principles DFT to autonomous, offline, agentic silicon design
+site_url: https://dukehintsa.github.io/agentic-chip-design/
+repo_url: https://github.com/dukehintsa/agentic-chip-design
+repo_name: agentic-chip-design
+edit_uri: edit/main/docs/
+
+theme:
+  name: material
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.indexes
+    - content.code.copy
+    - content.code.annotate
+    - search.highlight
+  palette:
+    - scheme: default
+      primary: indigo
+      accent: blue
+      toggle: {icon: material/brightness-7, name: Dark mode}
+    - scheme: slate
+      primary: indigo
+      accent: blue
+      toggle: {icon: material/brightness-4, name: Light mode}
+  icon:
+    repo: fontawesome/brands/github
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc: {permalink: true}
+  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.highlight: {anchor_linenums: true}
+  - pymdownx.inlinehilite
+  - pymdownx.snippets: {base_path: ["."], check_paths: true}
+  - pymdownx.tabbed: {alternate_style: true}
+  - pymdownx.tasklist: {custom_checkbox: true}
+  - pymdownx.arithmatex: {generic: true}
+  - pymdownx.keys
+
+extra_javascript:
+  - assets/katex-init.js
+  - https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js
+  - https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js
+extra_css:
+  - https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css
+  - assets/extra.css
+
+nav:
+  - Home: index.md
+  - Syllabus:
+      - Syllabus (revised): syllabus.md
+      - What changed & why: syllabus-review.md
+      - Schedule at a glance: schedule.md
+      - Assessment: assessment.md
+  - Setup:
+      - Toolchain install: setup.md
+      - Offline local agents: offline-agents.md
+      - Commercial tools (tr220): commercial-tools.md
+  - Lectures:
+      - lectures/index.md
+      - "W1 · DFT & materials": lectures/week01.md
+      - "W2 · Device physics & TCAD": lectures/week02.md
+      - "W3 · Compact models & cells": lectures/week03.md
+      - "W4 · RTL & verification": lectures/week04.md
+      - "W5 · Synthesis & STA": lectures/week05.md
+      - "W6 · Physical design & signoff": lectures/week06.md
+      - "W7 · System integration & DTCO": lectures/week07.md
+      - "W8 · Foundations of agentic EDA": lectures/week08.md
+      - "W9 · Agentic materials & TCAD": lectures/week09.md
+      - "W10 · Agentic circuit sizing": lectures/week10.md
+      - "W11 · Agentic front-end": lectures/week11.md
+      - "W12 · Agentic PPA closure": lectures/week12.md
+      - "W13 · Multi-agent DTCO": lectures/week13.md
+      - "W14 · Benchmarks, security, capstone": lectures/week14.md
+  - Tutorials:
+      - tutorials/index.md
+      - "Lab 1 · Si bands with DFT": tutorials/week01.md
+      - "Lab 2 · MOSFET electrostatics & TCAD": tutorials/week02.md
+      - "Lab 3 · Compact model & Liberty": tutorials/week03.md
+      - "Lab 4 · RTL, testbench, formal": tutorials/week04.md
+      - "Lab 5 · Yosys + OpenSTA": tutorials/week05.md
+      - "Lab 6 · OpenROAD to GDSII": tutorials/week06.md
+      - "Lab 7 · DTCO & midterm flow": tutorials/week07.md
+      - "Lab 8 · Your first offline EDA agent": tutorials/week08.md
+      - "Lab 9 · BO + agent materials loop": tutorials/week09.md
+      - "Lab 10 · Multi-agent SRAM sizing": tutorials/week10.md
+      - "Lab 11 · Spec→RTL self-debug agent": tutorials/week11.md
+      - "Lab 12 · PPA closure agent": tutorials/week12.md
+      - "Lab 13 · Hierarchical multi-agent DTCO": tutorials/week13.md
+      - "Lab 14 · Benchmarking & red-teaming": tutorials/week14.md
+  - Slides: slides/index.md
+  - Projects:
+      - Midterm milestone: midterm.md
+      - Final capstone: capstone.md
+  - Resources:
+      - Reading list: reading.md
+      - Glossary: glossary.md

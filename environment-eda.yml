@@ -1,0 +1,16 @@
+# EDA binaries (linux-64). Versions below are the ones every lab was tested with.
+#   conda env create -f environment-eda.yml      # creates env "acd-eda"
+# Its bin/ directory is appended to PATH by setup/acd_env.sh, so it never shadows the acd Python.
+name: acd-eda
+channels:
+  - litex-hub
+  - conda-forge
+dependencies:
+  - python=3.8
+  - yosys=0.38_93_g84116c9a3      # also provides yosys-abc
+  - openroad=2.0_12381_g01bba3695 # also provides OpenSTA as `sta`
+  - iverilog
+  - magic=8.3.465
+  - netgen=1.5.272
+  - klayout=0.28.12
+  - conda-forge::ngspice=41

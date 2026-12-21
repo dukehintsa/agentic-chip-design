@@ -1,0 +1,14 @@
+runs/
+site/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+*.gguf
+*.sqlite
+labs/**/out/
+labs/**/build/
+*.vcd
+*.fst
+*.log
+!labs/**/expected/*.log
+.env
