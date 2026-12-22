@@ -74,7 +74,24 @@ class SeededLLM:
     def chat(self, messages, tools=None, **kw):
         kw.setdefault("seed", self.seed)
         kw.setdefault("temperature", self.temperature)
-        return self.llm.chat(messages, tools=tools, **kw)
+        return chat_with_restart_wait(self.llm, messages, tools=tools, **kw)
+
+
+def chat_with_restart_wait(llm, messages, tools=None, wait_s: float = 600, **kw):
+    """llm.chat(), but if the local server is down (e.g. restarted by a watchdog), wait for
+    /health for up to `wait_s` seconds and retry once instead of aborting a long experiment."""
+    try:
+        return llm.chat(messages, tools=tools, **kw)
+    except RuntimeError as e:
+        if "Cannot reach local LLM" not in str(e):
+            raise
+        print(f"[llm] server unreachable; waiting up to {wait_s:.0f} s for it to come back", flush=True)
+        t0 = time.time()
+        while time.time() - t0 < wait_s:
+            time.sleep(10)
+            if llm.health():
+                break
+        return llm.chat(messages, tools=tools, **kw)
 
 
 class Episode:

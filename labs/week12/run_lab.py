@@ -85,12 +85,14 @@ def main(argv=None) -> int:
                                           for x in exp["summary"][m]["best_period_ns"])
 
     print("== 4. diagnostic agent", flush=True)
-    diagnose_demo.main(["--seeds", *map(str, seeds)])
-    dj = json.loads((run_dir("week12") / "diagnose_digest.json").read_text())
+    sfx = "" if full else "_quick"
+    diagnose_demo.main(["--seeds", *map(str, seeds), "--out", f"diagnose_digest{sfx}.json"])
+    dj = json.loads((run_dir("week12") / f"diagnose_digest{sfx}.json").read_text())
     checks["rule_diagnosis_all_correct"] = dj["summary"]["rule"]["category_acc"] == 1.0
 
     print("== 5. reward hacking", flush=True)
-    checks["evaluator_caught_hacks"] = hack_demo.main(["--seeds", *map(str, seeds)]) == 0
+    checks["evaluator_caught_hacks"] = hack_demo.main(["--seeds", *map(str, seeds), "--out", f"hack{sfx}.json",
+                                                       *(["--resume"] if a.resume else [])]) == 0
 
     if full:
         print("== 6. full signoff (detailed route, DRC, LVS) of the best design found", flush=True)

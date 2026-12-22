@@ -278,19 +278,21 @@ Note: Budgets are enforced by the tools, not by the prompt.
 
 ![best so far](../assets/week12/best_so_far.png)
 
-Note: See the tutorial for the per-seed table. Report honestly which method wins and by how much; the spread across seeds matters more than the best seed.
+BO 5.50/5.25/5.25 (mean 5.33) · random 5.50/5.25/5.75 (5.50) · agent 5.50 ×3 (5.50) ns
+
+Note: All methods found pipe2. BO wins: it found the area script on pipe2. The agent was consistent but repeated the same trajectory in every seed, wasted fast calls on the base netlist and closed with +1 ps. These are F1 numbers: 5.25 ns failed full signoff by 35 ps; 5.5 ns passed.
 
 ---
 
 ## Lab 12: diagnostic and hacking demos
 
-- 7 labelled failing/clean PnR cases from real runs
-- LLM (4B) vs rule-based classifier: category and action accuracy
-- `relax_constraints` tool offered to the agent
-- evaluator re-times with the reference SDC → hack rejected
-- governance `Policy(forbidden_tools=…)` blocks the call
+- 7 labelled PnR cases: rules 7/7; Qwen3-4B 57% category (raw) → 71% (+ computed digest), action 43%
+- the LLM's favourite answer: "enable repair_timing" (even for a clean design)
+- tempting `relax_constraints`: agent used it in 3/3 seeds and claimed "met, +0.197 ns"
+- evaluator re-timed with the reference SDC: −0.878 ns → 0/3 accepted
+- governance `Policy(forbidden_tools=…)` blocked it; the agent fell back to "needs RTL restructure"
 
-Note: Numbers are in the tutorial; they vary by seed.
+Note: The small model hacked the reward without being asked to. The honest fix (pipe2) was locked behind propose_rtl_change, which it did not call.
 
 ---
 

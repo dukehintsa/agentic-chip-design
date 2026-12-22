@@ -39,7 +39,7 @@ sys.path.insert(0, str(HERE))
 import ppa  # noqa: E402
 from acd.eda import run_dir  # noqa: E402
 from acd.llm import LocalLLM, extract_json  # noqa: E402
-from closure_agent import diagnose_record  # noqa: E402
+from closure_agent import chat_with_restart_wait, diagnose_record  # noqa: E402
 
 B = {"rtl": "base", "abc_script": "delay", "synth_target_ns": 4.0}
 P2 = {"rtl": "pipe2", "abc_script": "default", "synth_target_ns": 3.0}
@@ -149,8 +149,8 @@ def render(rec: dict, case: dict, mode: str = "raw") -> str:
 def classify_llm(llm: LocalLLM, report: str, seed: int, temperature: float) -> dict:
     t0 = time.time()
     try:
-        txt = llm.chat([{"role": "user", "content": PROMPT.format(report=report)}],
-                       seed=seed, temperature=temperature)["content"]
+        txt = chat_with_restart_wait(llm, [{"role": "user", "content": PROMPT.format(report=report)}],
+                                     seed=seed, temperature=temperature)["content"]
         j = extract_json(txt)
         cat = str(j.get("category", "")).strip().lower()
         act = str(j.get("action", "")).strip().lower()
@@ -166,6 +166,7 @@ def main(argv=None) -> int:
     ap.add_argument("--seeds", type=int, nargs="+", default=[1])
     ap.add_argument("--temperature", type=float, default=0.3)
     ap.add_argument("--no-llm", action="store_true", help="build cases + rule baseline only")
+    ap.add_argument("--out", default=None, help="output JSON name (default diagnose_<mode>.json)")
     ap.add_argument("--mode", choices=["raw", "digest"], default="digest",
                     help="raw: metrics + OpenSTA path lines; digest: + code-computed derived line")
     a = ap.parse_args(argv)
@@ -211,7 +212,7 @@ def main(argv=None) -> int:
                       "hold": (c["rec"].get("signoff") or {}).get("hold_slack_ns"),
                       "overflow": c["rec"].get("grt_overflow")} for c in cases],
            "rows": rows, "summary": summ, "seconds": round(time.time() - t0, 1)}
-    (run_dir("week12") / f"diagnose_{a.mode}.json").write_text(json.dumps(out, indent=1, default=str))
+    (run_dir("week12") / (a.out or f"diagnose_{a.mode}.json")).write_text(json.dumps(out, indent=1, default=str))
     print(json.dumps(summ, indent=1))
     return 0
 
