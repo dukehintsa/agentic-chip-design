@@ -56,6 +56,10 @@ PROC_ONE = """Procedure: run at 8.0 ns, then at est_grid_period_ns, then step by
 meets, up if it fails) until P meets and P-0.25 fails."""
 SYSTEM = SYSTEM_DEFAULT + RULES.format(procedure=PROC_ALL)
 SYSTEM_SUB = SYSTEM_DEFAULT + RULES.format(procedure=PROC_ONE)
+# --quick: answer exactly the question asked (no search procedure), so 1 tool call + FINAL suffices
+SYSTEM_QUICK = SYSTEM_DEFAULT + """
+Do only what the user asks; do not explore other clock periods.
+Final answer format: FINAL: meets=<yes/no>, slack=<S> ns, area=<A> um^2, power=<W> mW"""
 
 PLAN_PROMPT = """You are planning an EDA task for a tool-using agent. Tools available:
 {tools}
@@ -123,7 +127,7 @@ def run(goal: str = DEFAULT_GOAL, seed: int | None = 0, temperature: float | Non
     u0 = dict(llm.usage.as_dict())
     agent = Agent(llm, reg, system=system, max_steps=max_steps, trace_path=trace,
                   tool_subset=tools, on_observation=on_obs, verbose=verbose, gate=gate)
-    t0 = time.time()
+    t0 = time.monotonic()
     res = agent.run(goal, context=context)
     calls = reg.log[n_log0:]
     u1 = llm.usage.as_dict()
@@ -133,7 +137,7 @@ def run(goal: str = DEFAULT_GOAL, seed: int | None = 0, temperature: float | Non
            "periods_tried": [[_args(e).get("clock_ns"), _args(e).get("abc_script", "delay")]
                              for e in calls if e["tool"] == "synthesize_and_time"],
            "usage": {k: round(u1[k] - u0.get(k, 0), 2) for k in u1},
-           "seconds": round(time.time() - t0, 1), "trace": str(trace)}
+           "seconds": round(time.monotonic() - t0, 1), "trace": str(trace)}
     _grade(out, goal)
     return out
 
@@ -144,7 +148,7 @@ def run_decomposed(seed: int | None = 0, temperature: float | None = 0.2, max_st
     a fresh ReAct sub-agent (small context) solves each, and code aggregates the answers."""
     reg = reg if reg is not None else et.make_registry()
     llm = llm or SeededLLM(LocalLLM(), seed, temperature)
-    t0 = time.time()
+    t0 = time.monotonic()
     subs = []
     for s in SCRIPTS:
         r = run(SUB_GOAL.format(s=s), seed, temperature, max_steps, ["synthesize_and_time"],
@@ -173,7 +177,7 @@ def run_decomposed(seed: int | None = 0, temperature: float | None = 0.2, max_st
            "tool_errors": sum(r["tool_errors"] for r in subs),
            "periods_tried": [pt for r in subs for pt in r["periods_tried"]],
            "usage": {k: round(sum(r["usage"][k] for r in subs), 2) for k in subs[0]["usage"]},
-           "seconds": round(time.time() - t0, 1),
+           "seconds": round(time.monotonic() - t0, 1),
            "sub_finals": {r["script"]: r["final"][:200] for r in subs},
            "sub_verified": {r["script"]: r["verified"] for r in subs},
            "traces": [r["trace"] for r in subs]}
@@ -205,7 +209,7 @@ def main(argv=None) -> int:
         out = run_decomposed(a.seed, a.temperature, min(a.max_steps, 8))
     elif a.quick:
         out = run(a.goal or QUICK_GOAL, a.seed, a.temperature, min(a.max_steps, 3), ["synthesize_and_time"],
-                  trace=Path(a.trace) if a.trace else None, tag="quick")
+                  trace=Path(a.trace) if a.trace else None, system=SYSTEM_QUICK, tag="quick")
     else:
         out = run(a.goal or DEFAULT_GOAL, a.seed, a.temperature, a.max_steps, None, a.plan,
                   Path(a.trace) if a.trace else None)

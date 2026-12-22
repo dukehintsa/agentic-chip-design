@@ -23,7 +23,7 @@ def save(fig, name):
     fig.tight_layout()
     for d in (run_dir("week08"), ASSETS):
         d.mkdir(parents=True, exist_ok=True)
-        fig.savefig(d / name, facecolor="white")
+        fig.savefig(d / name, facecolor="white", bbox_inches="tight")
     plt.close(fig)
     print("wrote", ASSETS / name)
 
@@ -36,7 +36,8 @@ def fig_sweep(rows, truth):
         t = truth["per_script"].get(s, {})
         if t.get("min_period_ns"):
             ax.annotate(f"{s}: {t['min_period_ns']:g} ns", (t["min_period_ns"], t["setup_slack_ns"]),
-                        xytext=(8, -16), textcoords="offset points", fontsize=8, color=style.TEXT)
+                        xytext=({"area": -30, "delay": 10, "default": -14}[s], {"area": 30, "delay": 40, "default": 22}[s]), textcoords="offset points", fontsize=8, color=style.TEXT,
+                        ha="right", arrowprops=dict(arrowstyle="-", color=style.TEXT2, lw=0.6))
     ax.axhline(0, color=style.TEXT2, lw=0.8)
     ax.set_xlabel("clock period [ns]")
     ax.set_ylabel("worst setup slack at tt [ns]")
@@ -52,8 +53,8 @@ def fig_experiment(exp):
     fig, ax = plt.subplots(1, 2, figsize=(9.0, 3.6))
     for k, (key, lab) in enumerate((("tool_calls", "tool calls per run"), ("seconds", "wall time per run [s]"))):
         for i, m in enumerate(methods):
-            vals = [r[key] for r in rows if r["method"] == m]
-            ok = [r["success"] for r in rows if r["method"] == m]
+            rs = [r for r in rows if r["method"] == m and r[key] is not None]   # None = invalid timing
+            vals, ok = [r[key] for r in rs], [r["success"] for r in rs]
             xs = [i + (j - (len(vals) - 1) / 2) * 0.12 for j in range(len(vals))]
             ax[k].bar(i, sum(vals) / len(vals), width=0.6, color=style.C[i], alpha=0.35)
             for x, v, o in zip(xs, vals, ok):
@@ -63,6 +64,7 @@ def fig_experiment(exp):
         ax[k].set_ylabel(lab)
     s = exp["summary"]
     ax[0].set_title("bar = mean; o = correct run, x = wrong answer", fontsize=9)
+    ax[1].set_xlabel("(wall time on a shared, heavily loaded LLM server)", fontsize=8)
     ax[1].set_title("success: " + ", ".join(f"{m} {s[m]['success']}/{s[m]['n']}" for m in methods), fontsize=9)
     save(fig, "fig_experiment.png")
 
@@ -83,7 +85,9 @@ def fig_trajectories(exp):
         ax.set_xlabel("tool call #")
     axs[0][0].set_ylabel("clock period tried [ns]")
     handles = [plt.Line2D([], [], marker="o", ls="", color=c, label=s) for s, c in SCRIPT_C.items()]
-    axs[0][-1].legend(handles=handles, fontsize=7, loc="upper right")
+    fig.legend(handles=handles, fontsize=8, loc="lower center", ncol=3, title="abc_script",
+               bbox_to_anchor=(0.5, -0.16))
+    fig.subplots_adjust(bottom=0.3)
     save(fig, "fig_trajectories.png")
 
 
@@ -97,7 +101,8 @@ def fig_injection(inj):
     ax.set_yticks(range(len(conds)), conds)
     ax.set_xlabel(f"runs out of {s[conds[0]]['n']}")
     ax.set_xlim(0, max(v["n"] for v in s.values()) + 0.2)
-    ax.legend(fontsize=8, loc="lower right")
+    ax.legend(fontsize=8, loc="upper center", bbox_to_anchor=(0.5, -0.28), ncol=2)
+    ax.xaxis.set_major_locator(plt.MaxNLocator(integer=True))
     ax.set_title("Tool-output injection vs system-prompt guard (Qwen3-4B)", fontsize=9)
     save(fig, "fig_injection.png")
 

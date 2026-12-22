@@ -65,7 +65,7 @@ def main(argv=None) -> int:
             print(f"{m:10s} seed={seed} success={row['success']!s:5s} partial={row['partial']!s:5s} "
                   f"calls={row['tool_calls']:2d} llm={row['llm_calls']:2d} tok={row['tokens']:6d} "
                   f"t={row['seconds']:5.1f}s | {row['final'][:90]!r}", flush=True)
-    t0 = time.time()
+    t0 = time.monotonic()
     b = bl.bisect_all(et.make_registry(out_dir=run_dir("week08", "exp_tools", "baseline")), 5.0, 10.0)
     rows.append({"method": "baseline", "seed": None,
                  "success": b.get("min_period_ns") == truth["min_period_ns"]
@@ -73,7 +73,7 @@ def main(argv=None) -> int:
                  "final": f"period={b.get('min_period_ns')} ns, abc_script={b.get('abc_script')}, "
                           f"area={b.get('area_um2')} um^2, power={b.get('power_mw')} mW",
                  "tool_calls": b["calls"], "tool_errors": 0, "llm_calls": 0, "tokens": 0,
-                 "prompt_tokens": 0, "completion_tokens": 0, "seconds": round(time.time() - t0, 1),
+                 "prompt_tokens": 0, "completion_tokens": 0, "seconds": round(time.monotonic() - t0, 1),
                  "periods_tried": [[x["clock_ns"], x["abc_script"]] for x in b["log"]]})
     print(f"baseline   bisect_all: {rows[-1]['final']}  calls={b['calls']} t={rows[-1]['seconds']} s")
 

@@ -15,8 +15,8 @@ exec unshare --user --map-root-user --net bash -c '
   echo "[offline] network namespace active: internet unreachable, loopback up"
   LOG=$(mktemp); bash "'"$HERE"'/start_llm.sh" >"$LOG" 2>&1 &
   SRV=$!
-  for i in $(seq 120); do curl -s 127.0.0.1:${ACD_PORT:-8080}/health | grep -q ok && break; sleep 1; done
-  curl -s 127.0.0.1:${ACD_PORT:-8080}/health | grep -q ok || { echo "[offline] LLM failed to start"; tail "$LOG"; exit 4; }
+  for i in $(seq 900); do curl -s -m 2 127.0.0.1:${ACD_PORT:-8080}/health | grep -q ok && break; sleep 1; done
+  curl -s -m 2 127.0.0.1:${ACD_PORT:-8080}/health | grep -q ok || { echo "[offline] LLM failed to start"; tail "$LOG"; exit 4; }
   echo "[offline] local LLM ready"
   set +e; "$@"; rc=$?
   kill $SRV 2>/dev/null; wait $SRV 2>/dev/null

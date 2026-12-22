@@ -65,7 +65,7 @@ def bisect(reg, lo: float, hi: float, script: str = "delay") -> dict:
         log.append({k: o.get(k) for k in ("clock_ns", "meets_timing", "setup_slack_ns", "area_um2", "power_mw")})
         return o["meets_timing"], o
 
-    t0 = time.time()
+    t0 = time.monotonic()
     ok_hi, o_hi = meets(hi)
     ok_lo, _ = meets(lo)
     if not ok_hi or ok_lo:
@@ -79,7 +79,7 @@ def bisect(reg, lo: float, hi: float, script: str = "delay") -> dict:
             b, best = m, o
         else:
             a = m
-    return {"ok": True, "calls": calls, "seconds": round(time.time() - t0, 1), "log": log,
+    return {"ok": True, "calls": calls, "seconds": round(time.monotonic() - t0, 1), "log": log,
             "min_period_ns": best["clock_ns"], "area_um2": best["area_um2"],
             "power_mw": best["power_mw"], "abc_script": script}
 
@@ -88,7 +88,7 @@ def bisect_all(reg, lo: float, hi: float, scripts=("delay", "area", "default")) 
     """Scripted search over all ABC scripts at a small tool-call budget: bisect the first
     script, then for each other script test only the grid point just below the incumbent
     (monotonicity assumed); if it meets, bisect that script below the incumbent."""
-    t0 = time.time()
+    t0 = time.monotonic()
     best, calls, log = None, 0, []
     for s in scripts:
         if best is None:
@@ -106,7 +106,7 @@ def bisect_all(reg, lo: float, hi: float, scripts=("delay", "area", "default")) 
         log += [{**x, "abc_script": s} for x in r["log"]]
         if r.get("ok") and (best is None or r["min_period_ns"] < best["min_period_ns"]):
             best = r
-    out = {"ok": best is not None, "calls": calls, "seconds": round(time.time() - t0, 1), "log": log}
+    out = {"ok": best is not None, "calls": calls, "seconds": round(time.monotonic() - t0, 1), "log": log}
     if best:
         out.update({k: best[k] for k in ("min_period_ns", "area_um2", "power_mw", "abc_script")})
     return out
@@ -121,9 +121,9 @@ def main(argv=None) -> int:
     out = run_dir("week08")
     scripts = ["delay"] if a.quick else ["delay", "area", "default"]
     reg = et.make_registry()
-    t0 = time.time()
+    t0 = time.monotonic()
     rows = sweep(reg, grid(a.lo, a.hi), scripts)
-    t_sweep = time.time() - t0
+    t_sweep = time.monotonic() - t0
     (out / "sweep.json").write_text(json.dumps(rows, indent=1))
     print(f"sweep: {len(rows)} synth+STA runs in {t_sweep:.0f} s")
     print("period " + " ".join(f"{s:>16s}" for s in scripts))

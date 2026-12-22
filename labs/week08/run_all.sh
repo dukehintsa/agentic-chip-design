@@ -5,6 +5,7 @@
 #   bash labs/week08/run_all.sh --quick    # baseline on 'delay' only, 1 seed, no injection/experiment repeats
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+export PYTHONUNBUFFERED=1
 export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
 QUICK=${1:-}
 L=labs/week08
