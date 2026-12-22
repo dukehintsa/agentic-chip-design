@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Week 11 lab, end to end, non-interactive. Exits non-zero on any failure.
-# Usage: bash labs/week11/run_all.sh [--quick | --full | --oracle-only] [--workers N]
-#   default --quick (~10-20 min, needs the local LLM); --full is the pass@k experiment (1-2 h).
+# Usage: bash labs/week11/run_all.sh [--quick | --smoke | --full | --oracle-only] [--workers N]
+#   default --quick (~10 min, needs the local LLM); --smoke is tiny; --full is the pass@k experiment (hours on a shared server; resumable).
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export PYTHONPATH="$(cd "$HERE/../.." && pwd)${PYTHONPATH:+:$PYTHONPATH}"

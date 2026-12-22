@@ -232,3 +232,36 @@ def test_write_budget_enforced(tmp_path):
     assert not r["ok"] and "budget" in r["error"]
     r = json.loads(reg.call("simulate", {}))
     assert r["result"] == "PASS"
+
+
+@need_eda
+def test_error_hints_and_duplicate_detection(tmp_path):
+    t = T.TASKS["counter4"]
+    f = tmp_path / "counter4.v"
+    f.write_text(GOOD_COUNTER.replace("always @(posedge clk or negedge rst_n)", "always @posedge clk"))
+    r = ra.lint_file(f, t, tmp_path / "l")
+    assert not r["ok"] and "hint: event control needs parentheses" in r["errors"][0]
+    ws = ra.Workspace(t, tmp_path / "ws")
+    assert "warning" not in ws.write_rtl(GOOD_COUNTER)
+    w = ws.write_rtl("// same design, new comment\n" + GOOD_COUNTER.replace("    ", "  "))
+    assert "IDENTICAL to version 1" in w["warning"] and ws.last_dup_of == 1
+
+
+@need_eda
+def test_lint_undriven_output_and_local_declaration_hint(tmp_path):
+    t = T.TASKS["counter4"]
+    f = tmp_path / "counter4.v"
+    f.write_text("module counter4(input clk, input rst_n, input en, input up, output reg [3:0] q);\n"
+                 "reg [3:0] r;\nalways @(posedge clk) r <= r + 1;\nendmodule\n")
+    r = ra.lint_file(f, t, tmp_path / "l1")
+    assert not r["ok"] and "output 'q' is never assigned (no driver)" in r["errors"]
+    f.write_text(GOOD_COUNTER.replace("else if (en) q <=", "else if (en) begin\n            q <= q;\n            signed [3:0] t = q;\n        end\n        else if (en) q <="))
+    r = ra.lint_file(f, t, tmp_path / "l2")
+    assert not r["ok"] and any("declarations are not allowed" in e for e in r["errors"])
+
+
+def test_error_hint_table():
+    assert "binary literal" in ra._hint_for("syntax error  | code: if (q == 4'b15) q <= 4'b0;")
+    assert ra._hint_for("syntax error  | code: q <= 4'b1010;") is None
+    assert "parentheses" in ra._hint_for("syntax error  | code: always @posedge clk begin")
+    assert "Verilog-2001" in ra._hint_for("syntax error  | code: typedef enum logic [1:0] {A, B} st_t;")

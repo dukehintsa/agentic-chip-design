@@ -84,6 +84,29 @@ _IV_MSG = re.compile(r"^(?P<file>[^:\n]+):(?P<line>\d+):[ \t]*(?P<kind>error|war
                      flags=re.M)
 
 
+# A tiny RTLFixer-style "knowledge base": (regex on message or offending code, fix hint).
+ERROR_HINTS = [
+    (r"\d*'[sS]?[bB][01_]*[2-9]", "a binary literal (e.g. 4'b15) may contain only 0/1 digits: write 4'd15 or 4'b1111"),
+    (r"always\s*@\s*(pos|neg)edge", "event control needs parentheses: always @(posedge clk or negedge rst_n)"),
+    (r"is not a valid l-value", "a 'wire' cannot be assigned inside an always block: declare it 'reg', "
+                               "or drive it with a continuous 'assign' outside the always block"),
+    (r"syntax error\s+(reg|wire|signed|integer)\b|Syntax in assignment statement l-value\.\s+(reg|wire|signed|integer)\b",
+     "declarations are not allowed inside always/begin-end blocks in Verilog-2001: declare the reg/wire "
+     "at module level, before the always block"),
+    (r"constant expression|already declared", "declare every reg/wire once, at module level, "
+                                                               "before the always blocks"),
+    (r"'\{|\bdefault\s*:", "Verilog-2001 has no '{...} array literals; reset memory entries one by one or not at all"),
+    (r"\b(int|bit|logic|typedef|enum|always_ff|always_comb)\b", "SystemVerilog keyword: Icarus 10 needs plain Verilog-2001"),
+]
+
+
+def _hint_for(text: str) -> str | None:
+    for pat, hint in ERROR_HINTS:
+        if re.search(pat, text):
+            return hint
+    return None
+
+
 def _compact_iverilog(log: str, src_lines: list[str], fname: str, max_items: int = 5) -> tuple[list, list]:
     errors, warnings = [], []
     for m in _IV_MSG.finditer(log):
@@ -94,6 +117,9 @@ def _compact_iverilog(log: str, src_lines: list[str], fname: str, max_items: int
         msg = m.group("msg").strip() or kind
         code = src_lines[ln - 1].strip()[:100] if 0 < ln <= len(src_lines) else ""
         item = f"line {ln}: {msg}" + (f"  | code: {code}" if code else "")
+        h = _hint_for(msg + " " + code)
+        if h and kind != "warning":
+            item += f"  | hint: {h}"
         is_warn = kind == "warning" or msg.lower().startswith("warning")
         (warnings if is_warn else errors).append(item)
     if not errors and "error" in log.lower() and not warnings:
@@ -112,6 +138,12 @@ def _fmt_val(v: str | None, width: int, signed: bool) -> str:
     return "x" if x is None else str(x)
 
 
+def _normalize(code: str) -> str:
+    """Code with comments and whitespace removed, to detect resubmitted identical designs."""
+    code = re.sub(r"//[^\n]*|/\*.*?\*/", "", code, flags=re.S)
+    return re.sub(r"\s+", "", code)
+
+
 # --------------------------------------------------------------- workspace
 @dataclass
 class Workspace:
@@ -126,6 +158,8 @@ class Workspace:
     passed: bool = False
     simulated_since_write: bool = False
     history: list = field(default_factory=list)
+    _versions: list = field(default_factory=list)
+    last_dup_of: int | None = None
 
     def __post_init__(self):
         self.out = Path(self.out)
@@ -143,17 +177,28 @@ class Workspace:
             raise ToolError(f"code must contain the complete module '{self.task.top}' "
                             "(from 'module' to 'endmodule')")
         code = code.replace("\r\n", "\n")
+        dup_of = None
         # some models double-escape newlines inside JSON strings
         if "\n" not in code.strip() and "\\n" in code:
             code = code.replace("\\n", "\n").replace('\\"', '"')
+        norm = _normalize(code)
+        for i, prev in enumerate(self._versions, 1):
+            if prev == norm:
+                dup_of = i
+        self._versions.append(norm)
         self.code = code if code.endswith("\n") else code + "\n"
         self.writes += 1
         self.simulated_since_write = False
         (self.out / f"v{self.writes}_{self.task.top}.v").write_text(self.code)
         self.rtl_path.write_text(self.code)
         self.history.append({"event": "write", "version": self.writes, "lines": self.code.count("\n")})
-        return {"ok": True, "version": self.writes, "lines": self.code.count("\n"),
-                "writes_left": self.max_writes - self.writes}
+        r = {"ok": True, "version": self.writes, "lines": self.code.count("\n"),
+             "writes_left": self.max_writes - self.writes}
+        if dup_of:
+            r["warning"] = (f"version {self.writes} is IDENTICAL to version {dup_of}, which already failed; "
+                            "you must change the logic")
+        self.last_dup_of = dup_of
+        return r
 
     def _need_code(self):
         if not self.code:
@@ -291,6 +336,12 @@ def lint_file(rtl: Path, task: Task, out: Path) -> dict:
     for w in re.findall(r"Warning: (.*)", ylog):
         if "Latch" in w or "Replacing memory" in w:
             continue
+        m_ud = re.search(r"Wire \S+?\\(\w+)\s*(?:\[\d+\])? is used but has no driver", w)
+        if m_ud and m_ud.group(1) in {n for d, n, _, _ in task.ports if d == "output"}:
+            msg = f"output '{m_ud.group(1)}' is never assigned (no driver)"
+            if msg not in res["errors"]:
+                res["errors"].append(msg)
+            continue
         if "multiple conflicting drivers" in w or "logic loop" in w:
             res["errors"].append(w.replace(str(rtl.parent) + "/", "")[:160] +
                                  " (a signal may be assigned in only ONE always block)" * ("drivers" in w))
@@ -318,7 +369,8 @@ def lint_file(rtl: Path, task: Task, out: Path) -> dict:
         res["ok"] = False
         res["hint"] = ("latches mean a combinational always block does not assign every output on every path"
                        if res["latches"] else "match the module header in the spec exactly"
-                       if res["port_problems"] else "every signal must be assigned in exactly one always block")
+                       if res["port_problems"] else
+                       "every output must be driven, and each signal assigned in exactly one always block")
     return res
 
 
@@ -584,19 +636,22 @@ def repair_loop(llm, task: Task, out: Path, seed: int, budget: int = 5,
                 temperature: float = 0.7) -> Attempt:
     """Scripted multi-turn loop: generate -> lint -> simulate -> feedback -> regenerate.
 
-    The context is rebuilt every round from (spec, latest code, latest feedback) so it stays
-    small for a 4B model, instead of accumulating the whole history."""
+    The context is rebuilt every round from (spec, latest code, latest feedback, a one-line
+    history of earlier versions) so it stays small for a 4B model. A resubmitted identical
+    design is called out explicitly (in our first runs, half of all repair candidates were
+    exact repeats of an earlier one)."""
     t0 = time.time()
     c0 = _usage_calls(llm)
     ws = Workspace(task, out, max_writes=budget)
-    trace, code, last_fb = [], None, None
+    trace, code, last_fb, hist = [], None, None, []
     for it in range(1, budget + 1):
         msgs = [{"role": "system", "content": GEN_SYSTEM}, {"role": "user", "content": task.spec()}]
         if code is not None:
+            history = ("Earlier versions: " + "; ".join(hist) + "\n") if len(hist) > 1 else ""
             msgs += [{"role": "assistant", "content": f"```verilog\n{code}```"},
-                     {"role": "user", "content": last_fb + "\n\nFix the module. In at most three sentences, "
-                      "say which statement causes the first mismatch; then reply with the complete corrected "
-                      "module in one ```verilog block."}]
+                     {"role": "user", "content": history + last_fb + "\n\nFix the module. In at most three "
+                      "sentences, say which statement causes the first mismatch; then reply with the complete "
+                      "corrected module in one ```verilog block."}]
         reply = llm.chat(msgs, temperature=temperature, seed=seed * 100 + it)["content"]
         new = extract_verilog(reply, task.top)
         if new is None:
@@ -604,16 +659,20 @@ def repair_loop(llm, task: Task, out: Path, seed: int, budget: int = 5,
             trace.append({"iter": it, "event": "no_code"})
             continue
         code = new
-        ws.write_rtl(code)
+        w = ws.write_rtl(code)
+        dup = (f"WARNING: {w['warning']}.\n") if w.get("warning") else ""
         lint = ws.lint()
         if not lint["ok"]:
-            last_fb = _feedback_text(lint, None)
-            trace.append({"iter": it, "event": "lint_fail", "detail": last_fb[:600]})
+            last_fb = dup + _feedback_text(lint, None)
+            hist.append(f"v{ws.writes} lint failed" + (" (identical to an earlier version)" if dup else ""))
+            trace.append({"iter": it, "event": "lint_fail", "dup_of": ws.last_dup_of, "detail": last_fb[:1200]})
             continue
         sim = ws.simulate()
-        fb = _feedback_text(lint, sim)
+        fb = dup + _feedback_text(lint, sim)
+        hist.append(f"v{ws.writes} simulation {sim.get('result')} ({sim.get('errors')} of {sim.get('checks')} "
+                    "checks wrong)" + (" (identical to an earlier version)" if dup else ""))
         trace.append({"iter": it, "event": "sim", "result": sim.get("result"), "errors": sim.get("errors"),
-                      "detail": fb[:1200] if not ws.passed else ""})
+                      "dup_of": ws.last_dup_of, "detail": fb[:1500] if not ws.passed else ""})
         if ws.passed:
             break
         last_fb = fb
@@ -687,6 +746,8 @@ def react_agent(llm, task: Task, out: Path, seed: int, budget: int = 5, max_step
         res = agent.run("Specification:\n" + task.spec())
         note = res.final[:80]
     except RuntimeError as e:          # e.g. context overflow reported by the server
+        if "Cannot reach local LLM" in str(e):
+            raise                      # infrastructure failure: not a result, do not record/cache it
         note = f"agent error: {str(e)[:120]}"
     g = grade(ws.code, task, out / "final", formal=True)
     return Attempt(task.name, "react_agent", seed, g["pass"], ws.passed, ws.writes,

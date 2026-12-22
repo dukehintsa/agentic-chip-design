@@ -258,21 +258,29 @@ Note: Writing the reference model inside each hidden testbench is where we found
 
 ![success by task](../assets/week11/success_by_task.png)
 
-Note: Held-out grading. Single-shot pass@1 and pass@5 from n=10 samples, repair loop and ReAct agent 3 seeds each with 5 RTL candidates.
+Note: Held-out grading. Single-shot pass@1 and pass@5 from n=10 samples, repair loop and ReAct agent 3 seeds each with 5 RTL candidates. ReAct was not run on shift8 and fifo4 to save shared-server time.
 
 ---
 
-## Lab results: pass@k and repair progress
+## Lab results: what went wrong, and repair progress
 
-![pass@k](../assets/week11/passk_curves.png)
+![taxonomy](../assets/week11/failure_taxonomy.png)
 
 ![repair](../assets/week11/repair_progress.png)
+
+Note: Single-shot failures are systematic: all 10 satadd8 samples share one bug; 19/20 fifo4+mac8 samples don't compile under Icarus 10. The repair loop gets 4 of 6 fifo4/mac8 runs past the compiler but none to PASS.
 
 ---
 
 ## What we observed
 
-RESULTS_BULLETS
+- Easy blocks 10/10; the other four 0/10 → pass@5 = pass@1 (bimodal, $p\approx0$)
+- Feedback fixes **syntax**, rarely **semantics** (repair loop 0/12 on hard tasks)
+- ReAct agent: seqdet 1/3, at 2–4× the calls and tokens of the loop
+- Repetition: 17/48 repair candidates were exact copies, despite a warning
+- LLM testbenches: 4/6 never compiled; 2/2 that ran failed the *correct* design
+- Triage: right diagnosis, wrong line number; no one-line fix passed
+- Oracles agreed: 0 feedback-vs-held-out, 0 sim-vs-formal disagreements
 
 ---
 

@@ -112,9 +112,10 @@ therefore adds three small regex checks to `lint()` (`width_checks` in `rtlagent
 assigned to a target no wider than its operands, an unsigned signal compared with a negative
 constant, and `{1'b0, x}` applied to a signed `x`. These are toys compared with a real linter,
 but they illustrate the main design lesson of this week. **An agent can only fix what its tools
-make visible.** In the trace in the tutorial, the model's second attempt widened `sum` to 9
-bits but zero-extended the operands with `{1'b0, a}`. The third rule exists because of that
-attempt.
+make visible.** In one of our early runs the model's second attempt widened `sum` to 9 bits but
+zero-extended the operands with `{1'b0, a}`. The third rule exists because of that attempt.
+Visibility is necessary but not sufficient. In the full experiment the model read the
+`UNSIGNED ... declare it 'signed'` warning 15 times and never added the keyword (§9).
 
 ### 2.3 Latches
 
@@ -256,7 +257,11 @@ The rules (same as Week 8, applied to compilers):
 4. **Separate stages** (`iverilog`, `yosys`, interface check) so the model knows whether it
    has a syntax problem or a structural one.
 5. **Add a hint only for unambiguous classes** (latch, port mismatch, SystemVerilog keyword
-   under Icarus 10, multiple drivers). A wrong hint is worse than none.
+   under Icarus 10, multiple drivers, an undriven output). A wrong hint is worse than none.
+   The lab keeps a small table of (error pattern → fix hint) entries, each added after we saw
+   the model stuck on that error: `always @posedge clk` without parentheses, a declaration
+   inside an `always` block, assigning a `wire` in an `always` block, the literal `4'b15`.
+   This is a hand-built version of RTLFixer's retrieval of fix guidance by error category.
 6. **Interface check against the spec.** Port names, directions and widths are compared with
    the task's port table. This catches the common "renamed `rst_n` to `reset`" error before
    simulation produces a confusing compile error inside the hidden testbench.
@@ -476,10 +481,73 @@ returning to idle. Only the reference model in the hidden testbench exposes thes
 
 The lab runs Qwen3-4B-Instruct (Q4_K_M, local llama.cpp server) on six tasks of increasing
 difficulty. Grading always uses held-out testbench seeds, and the formal check is reported
-next to it. The full numbers are in the
-[tutorial](../tutorials/week11.md#step-6-the-full-passk-experiment). The patterns:
+next to it. Details and the exact logs are in the
+[tutorial](../tutorials/week11.md#step-6-the-full-passk-experiment).
 
---8<-- "docs/assets/week11/lecture_results.md"
+| task | single-shot pass@1 ($n=10$) | single-shot pass@5 | repair loop, $B=5$ (3 seeds) | ReAct agent, $B=5$ (3 seeds) |
+|---|---|---|---|---|
+| counter4 | 1.0 | 1.0 | 3/3 | 3/3 |
+| shift8 | 1.0 | 1.0 | 3/3 | not run |
+| satadd8 | 0.0 | 0.0 | 0/3 | 0/3 |
+| seqdet | 0.0 | 0.0 | 0/3 | 1/3 |
+| fifo4 | 0.0 | 0.0 | 0/3 | not run |
+| mac8 | 0.0 | 0.0 | 0/3 | 0/3 |
+
+![success by task](../assets/week11/success_by_task.png)
+
+What the numbers say, and what they do not:
+
+- **The suite is bimodal for this model.** The two textbook blocks pass in 10 of 10 samples.
+  The four others pass in 0 of 10. For a 4B model, pass@k with no feedback is a step
+  function of task difficulty, and pass@5 adds nothing to pass@1. Each task's failures are
+  *systematic*. All ten `satadd8` samples contain the identical `wire [7:0] s` bug, and all
+  ten `mac8` and nine `fifo4` samples declare variables inside `always` blocks, which Icarus 10
+  rejects. This is the $p \approx 0$ regime of §3.2.
+
+![failure taxonomy](../assets/week11/failure_taxonomy.png)
+
+![repair progress](../assets/week11/repair_progress.png)
+
+- **Feedback repaired the syntax, not the semantics.** In the repair loop, compiler feedback
+  with line, code and hint got 4 of 6 `fifo4`/`mac8` runs past the compiler. Those designs
+  then failed simulation, at 490 of 615 FIFO checks and about 2,000 of 2,207 `mac8` checks,
+  and none reached zero. The model also often *undid* a fix in a later round and fell back to
+  a compile error (repair-progress figure below).
+- **Repetition is the dominant failure.** In our first version of the loop, 18 of 36 repair
+  candidates were exact copies of an earlier candidate. After we added an explicit
+  "IDENTICAL to version N" warning and a one-line history, it was still 17 of 48. Small
+  models at $T=0.7$ collapse onto one answer, and a warning does not move them.
+- **The ReAct agent solved one task the loop never solved:** `seqdet`, 1 run of 3. Looking at
+  the trace tempers the result. The agent's first version was already correct. It rewrote it
+  twice without running anything, "fixing" bugs it imagined, and happened to stay correct.
+  In other runs the agent re-ran `lint` on unchanged code while describing edits it had not
+  made, and stopped early with an explanation instead of using its remaining budget.
+- **Equal budget is not equal cost.** A ReAct run used 9–11 LLM calls and 20–44k prompt
+  tokens for 2–5 candidates. A repair-loop run used 5 calls and about 6k tokens.
+- **The independent oracles never disagreed with each other where both applied.** There was
+  no feedback-seed PASS that failed the held-out seeds, and every held-out PASS was formally
+  `PROVEN`. Every failing design got either `FAIL` with a short counterexample or `ERROR`. The
+  `ERROR` designs did not parse, or had conflicting drivers (the vacuity guard). Across 90
+  graded attempts that is 30 PASS/PROVEN, 33 FAIL/FAIL and 27 FAIL/ERROR.
+- **The model cannot grade itself.** Of six LLM-written testbenches (counter4, satadd8, seqdet,
+  two seeds each), four never compiled, even after two rounds of compile-error feedback. The two
+  `seqdet` testbenches that ran *failed the correct reference design*. One of them *passed* 2
+  of the model's 10 wrong single-shot designs. It was anti-correlated with correctness.
+- **Bug triage is easier than generation.** Given the failing log, waveform excerpt and
+  formal counterexample of the Week 4 mutants, the model named the right construct in most
+  runs. For `BUG_SEXT` it explained the missing sign extension correctly but cited the line
+  below it. For `BUG_PRIO` it picked a faulty line in 2 of 3 runs. None of its one-line
+  "fixes" made the testbench pass. The trivial heuristic baseline (first non-constant
+  assignment to the first mismatching signal) was within one line of the bug for 2 of 3
+  mutants.
+
+Six tasks and three seeds are far too few to rank methods. The robust conclusions are
+qualitative. Feedback helps with *syntax* far more than with *semantics* at this model size.
+Repetition and imagined edits are the characteristic agent failures. And every claim of
+success has to come from an oracle the model cannot see. A larger local model
+(Qwen2.5-Coder-7B or a 30B MoE, see [Offline local agents](../offline-agents.md)) is the
+first thing to try in the exercises.
+
 
 ## 10. Common pitfalls
 

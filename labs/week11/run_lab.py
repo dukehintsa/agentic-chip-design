@@ -51,7 +51,8 @@ MODES = {
     "smoke": dict(tasks=["counter4"], n_single=1, loop_seeds=[1], agent_seeds=[1], agent_tasks=["counter4"],
                   budget=3, tb_tasks=[], tb_seeds=[], triage_seeds=[], ks=[1]),
     "full": dict(tasks=ORDER, n_single=10, loop_seeds=[1, 2, 3], agent_seeds=[1, 2, 3],
-                 agent_tasks=ORDER, budget=5, tb_tasks=["counter4", "satadd8", "seqdet"], tb_seeds=[1, 2],
+                 agent_tasks=["counter4", "satadd8", "seqdet", "mac8"], budget=5,
+                 tb_tasks=["counter4", "satadd8", "seqdet"], tb_seeds=[1, 2],
                  triage_seeds=[1, 2, 3], ks=[1, 3, 5, 10]),
 }
 
@@ -112,9 +113,25 @@ def _job(method: str, task: str, seed: int, out: Path, budget: int):
     return a
 
 
+def _retry(fn, *args, d: Path | None = None, tries: int = 6, wait: float = 60.0):
+    """Re-run a job if the LLM server is unreachable (e.g. it is restarting). A server outage
+    is an infrastructure event, never recorded as a model failure."""
+    import shutil
+    for i in range(tries):
+        try:
+            return fn(*args)
+        except RuntimeError as e:
+            if "Cannot reach local LLM" not in str(e) or i == tries - 1:
+                raise
+            print(f"    LLM server unreachable; retrying in {wait:.0f} s ({i + 1}/{tries - 1})", flush=True)
+            if d is not None and d.exists():
+                shutil.rmtree(d, ignore_errors=True)
+            time.sleep(wait)
+
+
 def run_jobs(jobs, out, budget, workers):
     with ThreadPoolExecutor(max_workers=workers) as ex:
-        futs = [ex.submit(_job, m, t, s, out, budget) for m, t, s in jobs]
+        futs = [ex.submit(_retry, _job, m, t, s, out, budget, d=out / m / t / f"s{s}") for m, t, s in jobs]
         res = []
         for f in futs:
             try:
@@ -178,23 +195,46 @@ def results_md(tab, ks, budget, oracle_rows, tb_rows, tri_rows) -> str:
                 L.append(f"| {r['task']} | {r['seed']} | no ({r.get('reason', r.get('ref'))}) | - | - | - |")
     if tri_rows:
         L += ["", "## Bug triage on Week 4 mac8 mutants", "",
-              "| bug | seed | true line(s) | LLM line | LLM exact | LLM fix passes | baseline line | baseline exact |",
-              "|---|---|---|---|---|---|---|---|"]
+              "| bug | seed | true line(s) | LLM line | LLM exact / within 1 | LLM fix passes | baseline line | "
+              "baseline exact / within 1 |", "|---|---|---|---|---|---|---|---|"]
         for r in tri_rows:
-            L.append(f"| {r['bug']} | {r['seed']} | {r['truth_lines']} | {r['llm_line']} | {r['llm_exact']} | "
-                     f"{r['llm_fix_passes']} | {r['baseline_line']} | {r['baseline_exact']} |")
+            yn = lambda v: "yes" if v else "no"  # noqa: E731
+            L.append(f"| {r['bug']} | {r['seed']} | {r['truth_lines']} | {r['llm_line']} | "
+                     f"{yn(r['llm_exact'])} / {yn(r['llm_within1'])} | {yn(r['llm_fix_passes'])} | "
+                     f"{r['baseline_line']} | {yn(r['baseline_exact'])} / {yn(r['baseline_within1'])} |")
     return "\n".join(L) + "\n"
 
 
 # ---------------------------------------------------------------- figures
-def figures(attempts, tab, tasks, budget):
+def classify(rtl: Path, task, scratch: Path) -> str:
+    """Deterministic outcome class of one RTL candidate (for the failure-taxonomy figure)."""
+    if not rtl.exists():
+        return "no code"
+    lint = ra.lint_file(rtl, task, scratch)
+    if not lint["ok"]:
+        if lint.get("stage") == "iverilog":
+            return "compile error"
+        return "latch / drivers / ports"
+    r = ra.simulate_file(rtl, task, scratch / "sim", seed=ra.HELDOUT_SEEDS[0])
+    return "pass" if r.get("result") == "PASS" else "lint-clean, wrong"
+
+
+CLASSES = ["pass", "lint-clean, wrong", "latch / drivers / ports", "compile error", "no code"]
+
+
+def figures(attempts, tab, tasks, budget, out: Path):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     ASSETS.mkdir(parents=True, exist_ok=True)
-    ink, ink2, grid = "#191919", "#666666", "#e6e6e6"
+    ink, grid = "#191919", "#e6e6e6"
     cols = ["#257de0", "#f47230", "#00b894", "#f2a600"]
-    out = []
+    res = []
+
+    def _style(ax):
+        for sp in ("top", "right"):
+            ax.spines[sp].set_visible(False)
+        ax.set_axisbelow(True)
 
     # (a) success per task at equal candidate budget
     series = [("single-shot pass@1", lambda r: r.get("pass@1")),
@@ -203,85 +243,109 @@ def figures(attempts, tab, tasks, budget):
                if r.get("repair_loop") else None),
               (f"ReAct agent ({budget} cand.)", lambda r: r["react_agent"]["success"] / r["react_agent"]["runs"]
                if r.get("react_agent") else None)]
-    fig, ax = plt.subplots(figsize=(9, 3.6))
+    fig, ax = plt.subplots(figsize=(9, 3.8))
     w = 0.2
     for j, (lab, fn) in enumerate(series):
-        xs, ys = [], []
         for i, n in enumerate(tasks):
             v = fn(tab[n])
-            if v is not None:
-                xs.append(i + (j - 1.5) * w)
-                ys.append(max(v, 0.01))
-        ax.bar(xs, ys, width=w - 0.03, color=cols[j], label=lab)
+            x = i + (j - 1.5) * w
+            if v is None:
+                ax.text(x, 0.02, "not run", rotation=90, ha="center", va="bottom", fontsize=7, color="#666666")
+            elif v == 0:
+                ax.plot([x - w / 2 + 0.02, x + w / 2 - 0.02], [0, 0], color=cols[j], lw=3,
+                        label=lab if i == 0 else None)
+            else:
+                ax.bar(x, v, width=w - 0.03, color=cols[j], label=lab if i == 0 else None)
     ax.set_xticks(range(len(tasks)), tasks)
-    ax.set_ylim(0, 1.05)
+    ax.set_ylim(0, 1.08)
     ax.set_ylabel("success rate (held-out grading)")
-    ax.set_title("Qwen3-4B spec -> RTL: sampling vs feedback at an equal budget of RTL candidates",
+    ax.set_title("Qwen3-4B spec -> RTL: sampling vs feedback, equal budget of RTL candidates",
                  fontsize=10, color=ink)
     ax.legend(fontsize=8, frameon=False, ncol=4, loc="upper center", bbox_to_anchor=(0.5, -0.12))
-    for s in ("top", "right"):
-        ax.spines[s].set_visible(False)
     ax.grid(axis="y", color=grid, lw=0.8)
-    ax.set_axisbelow(True)
+    _style(ax)
     fig.tight_layout()
     p = ASSETS / "success_by_task.png"
     fig.savefig(p, dpi=150)
     plt.close(fig)
-    out.append(p)
+    res.append(p)
 
-    # (b) pass@k curves for single-shot sampling
-    fig, ax = plt.subplots(figsize=(6, 3.4))
-    pal = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17"]
-    for i, n in enumerate(tasks):
-        r = tab[n]
-        if r["single_n"] < 2:
+    # (b) failure taxonomy of the single-shot samples (deterministic re-classification)
+    counts = {n: {c: 0 for c in CLASSES} for n in tasks}
+    for x in attempts:
+        if x.method == "single_shot" and x.task in counts:
+            d = out / "single_shot" / x.task / f"s{x.seed}"
+            counts[x.task][classify(d / f"{x.task}.v", TASKS[x.task], out / "classify" / x.task / f"s{x.seed}")] += 1
+    ccols = {"pass": "#00b894", "lint-clean, wrong": "#f47230", "latch / drivers / ports": "#f2a600",
+             "compile error": "#257de0", "no code": "#999999"}
+    fig, ax = plt.subplots(figsize=(8, 3.4))
+    left = [0] * len(tasks)
+    for c in CLASSES:
+        vals = [counts[n][c] for n in tasks]
+        if not any(vals):
             continue
-        ks = list(range(1, r["single_n"] + 1))
-        ys = [ra.pass_at_k(r["single_n"], r["single_c"], k) for k in ks]
-        ax.plot(ks, ys, color=pal[i % len(pal)], lw=2, marker="o", ms=4, label=n)
-    ax.set_xlabel("k (independent samples, no feedback)")
-    ax.set_ylabel("pass@k (unbiased estimator)")
-    ax.set_ylim(-0.03, 1.05)
-    ax.set_title("Single-shot pass@k per task", fontsize=10, color=ink)
-    ax.legend(fontsize=8, frameon=False, ncol=2)
-    for s in ("top", "right"):
-        ax.spines[s].set_visible(False)
-    ax.grid(color=grid, lw=0.8)
+        ax.barh(range(len(tasks)), vals, left=left, color=ccols[c], label=c, edgecolor="white", linewidth=2)
+        for i, v in enumerate(vals):
+            if v:
+                ax.text(left[i] + v / 2, i, str(v), ha="center", va="center", fontsize=8, color="white")
+        left = [l + v for l, v in zip(left, vals)]
+    ax.set_yticks(range(len(tasks)), tasks)
+    ax.invert_yaxis()
+    ax.set_xlabel("single-shot samples")
+    ax.set_title("What went wrong: outcome of each single-shot sample", fontsize=10, color=ink)
+    ax.legend(fontsize=8, frameon=False, ncol=3, loc="upper center", bbox_to_anchor=(0.5, -0.2))
+    _style(ax)
     fig.tight_layout()
-    p = ASSETS / "passk_curves.png"
+    p = ASSETS / "failure_taxonomy.png"
     fig.savefig(p, dpi=150)
     plt.close(fig)
-    out.append(p)
+    res.append(p)
 
-    # (c) repair-loop progress: mismatching checks per iteration
-    fig, ax = plt.subplots(figsize=(6, 3.4))
+    # (c) repair-loop progress: mismatching checks per iteration; lint failures drawn at the top
+    pal = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17"]
+    fig, ax = plt.subplots(figsize=(6.4, 3.6))
+    top = 3e5
     for i, n in enumerate(tasks):
-        for a in [a for a in attempts if a and a.method == "repair_loop" and a.task == n]:
+        first = True
+        for x in [x for x in attempts if x.method == "repair_loop" and x.task == n]:
             xs, ys = [], []
-            for e in a.trace:
+            for e in x.trace:
                 if e["event"] == "sim":
                     xs.append(e["iter"])
-                    ys.append(max(e["errors"] or 0, 0) + 0.5)
+                    ys.append((e["errors"] or 0) + 0.5)
                 elif e["event"] in ("lint_fail", "no_code"):
-                    pass
+                    xs.append(e["iter"])
+                    ys.append(top)
             if xs:
                 ax.plot(xs, ys, color=pal[i % len(pal)], lw=1.5, marker="o", ms=4, alpha=0.85,
-                        label=n if a.seed == min(x.seed for x in attempts if x and x.method == "repair_loop"
-                                                 and x.task == n) else None)
+                        label=n if first else None)
+                first = False
+    ax.axhline(top, color="#999999", lw=0.8, ls=":")
+    ax.text(5.05, top, "lint/compile\nfailure", fontsize=7, color="#666666", va="center")
     ax.set_yscale("log")
+    ax.set_xticks(range(1, budget + 1))
+    ax.set_xlim(0.8, budget + 0.6)
     ax.set_xlabel("repair iteration (RTL candidate #)")
     ax.set_ylabel("mismatching checks + 0.5")
-    ax.set_title("Repair loop: testbench mismatches per iteration (0.5 = PASS)", fontsize=10, color=ink)
-    ax.legend(fontsize=8, frameon=False, ncol=2)
-    for s in ("top", "right"):
-        ax.spines[s].set_visible(False)
+    ax.set_title("Scripted repair loop, 3 seeds per task (0.5 = PASS)", fontsize=10, color=ink)
+    ax.legend(fontsize=8, frameon=False, ncol=6, loc="upper center", bbox_to_anchor=(0.5, -0.18))
     ax.grid(color=grid, lw=0.8)
+    _style(ax)
     fig.tight_layout()
     p = ASSETS / "repair_progress.png"
     fig.savefig(p, dpi=150)
     plt.close(fig)
-    out.append(p)
-    return out
+    res.append(p)
+    return res
+
+
+def figures_only(mode: str) -> int:
+    out = REPO / "runs" / "week11" / mode
+    s = json.loads((out / "summary.json").read_text())
+    atts = [ra.Attempt(**json.loads(p.read_text())) for p in sorted(out.glob("*/*/s*/attempt.json"))]
+    for f in figures(atts, s["table"], s["config"]["tasks"], s["config"]["budget"], out):
+        print(f"    wrote {f.relative_to(REPO)}")
+    return 0
 
 
 def main() -> int:
@@ -293,10 +357,13 @@ def main() -> int:
     g.add_argument("--smoke", action="store_true", help="tiny end-to-end run (counter4 only; for CPU/offline checks)")
     ap.add_argument("--tasks", nargs="*", help="override the task list")
     ap.add_argument("--workers", type=int, default=2, help="parallel LLM jobs (server slots)")
+    ap.add_argument("--figures-only", action="store_true", help="redraw figures from a finished run (no LLM)")
     ap.add_argument("--rerun", action="store_true", help="regenerate attempts even if cached in runs/week11/<mode>")
     ap.add_argument("--figures", action="store_true", help="write figures to docs/assets/week11 (implied by --full)")
     a = ap.parse_args()
     require("iverilog", "vvp", "yosys")
+    if a.figures_only:
+        return figures_only("full" if a.full else "smoke" if a.smoke else "quick")
     global RERUN
     RERUN = a.rerun
     mode = "full" if a.full else "smoke" if a.smoke else "quick"
@@ -340,33 +407,38 @@ def main() -> int:
         [{k: v for k, v in asdict(x).items()} for x in attempts if x], indent=1, default=str))
 
     print("[4] self-grading: LLM-written testbenches vs hidden oracle", flush=True)
-    tb_rows = []
-    for t in cfg["tb_tasks"]:
+
+    def _tb(t, s):
         wrong = [(out / "single_shot" / t / f"s{x.seed}" / f"{t}.v").read_text()
                  for x in attempts if x and x.method == "single_shot" and x.task == t and not x.passed
                  and (out / "single_shot" / t / f"s{x.seed}" / f"{t}.v").exists()]
-        for s in cfg["tb_seeds"]:
-            try:
-                r = tbgen.generate_and_evaluate(LocalLLM(max_tokens=3000), TASKS[t], out / "tbgen" / t / f"s{s}",
-                                                s, wrong)
-            except Exception as e:  # noqa: BLE001 - report and continue
-                r = {"task": t, "seed": s, "valid": False, "reason": f"{type(e).__name__}: {e}"[:120]}
-            tb_rows.append(r)
-            print(f"    {t} seed {s}: {r}", flush=True)
+        try:
+            return _retry(tbgen.generate_and_evaluate, LocalLLM(max_tokens=3000), TASKS[t],
+                          out / "tbgen" / t / f"s{s}", s, wrong)
+        except Exception as e:  # noqa: BLE001 - report and continue
+            return {"task": t, "seed": s, "valid": False, "reason": f"{type(e).__name__}: {e}"[:120]}
+
+    with ThreadPoolExecutor(max_workers=a.workers) as ex:
+        tb_rows = list(ex.map(lambda ts: _tb(*ts), [(t, s) for t in cfg["tb_tasks"] for s in cfg["tb_seeds"]]))
+    for r in tb_rows:
+        print(f"    {r['task']} seed {r['seed']}: {r}", flush=True)
 
     print("[5] bonus: bug triage on Week 4 mac8 mutants", flush=True)
-    tri_rows = []
-    for bug in ("SEXT", "PRIO", "FWD"):
-        for s in cfg["triage_seeds"]:
-            try:
-                r = triage.triage_once(LocalLLM(max_tokens=800), bug, out / "triage" / bug / f"s{s}", seed=s)
-            except Exception as e:  # noqa: BLE001
-                print(f"    triage error: {e}")
-                continue
-            tri_rows.append(r)
-            print(f"    BUG_{bug} seed {s}: true {r['truth_lines']} | LLM line {r['llm_line']} "
-                  f"(exact {r['llm_exact']}, fix passes {r['llm_fix_passes']}) | baseline {r['baseline_line']} "
-                  f"(exact {r['baseline_exact']})", flush=True)
+
+    def _tri(bug, s):
+        try:
+            return _retry(triage.triage_once, LocalLLM(max_tokens=800), bug, out / "triage" / bug / f"s{s}", s)
+        except Exception as e:  # noqa: BLE001
+            print(f"    triage error: {e}")
+            return None
+
+    with ThreadPoolExecutor(max_workers=a.workers) as ex:
+        tri_rows = [r for r in ex.map(lambda bs: _tri(*bs), [(b, s) for b in ("SEXT", "PRIO", "FWD")
+                                                             for s in cfg["triage_seeds"]]) if r]
+    for r in tri_rows:
+        print(f"    BUG_{r['bug']} seed {r['seed']}: true {r['truth_lines']} | LLM line {r['llm_line']} "
+              f"(exact {r['llm_exact']}, fix passes {r['llm_fix_passes']}) | baseline {r['baseline_line']} "
+              f"(exact {r['baseline_exact']})", flush=True)
 
     print("[6] summary", flush=True)
     good = [x for x in attempts if x]
@@ -379,7 +451,7 @@ def main() -> int:
                              for x in good],
                    traces={f"{x.method}/{x.task}/s{x.seed}": x.trace for x in good if x.method == "repair_loop"})
     if a.full or a.figures:
-        for f in figures(good, tab, cfg["tasks"], budget):
+        for f in figures(good, tab, cfg["tasks"], budget, out):
             print(f"    wrote {f.relative_to(REPO)}")
     infra_ok = all(x is not None for x in attempts)
     summary["seconds"] = round(time.time() - t0, 1)

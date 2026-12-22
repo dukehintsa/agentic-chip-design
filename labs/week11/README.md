@@ -4,8 +4,9 @@ Full instructions: `docs/tutorials/week11.md` (course site: Tutorials -> Lab 11)
 
 ```bash
 bash labs/week11/run_all.sh --oracle-only   # ~1 min, no LLM: hidden testbenches + formal vs references/mutants
-bash labs/week11/run_all.sh                 # --quick (default): 3 tasks, needs the local LLM (127.0.0.1:8080)
-bash labs/week11/run_all.sh --full          # pass@k experiment, 6 tasks; writes docs/assets/week11/*.png
+bash labs/week11/run_all.sh                 # --quick (default): 3 tasks, ~10 min, needs the local LLM (127.0.0.1:8080)
+bash labs/week11/run_all.sh --smoke         # counter4 only, ~6 LLM calls (used for the offline check)
+bash labs/week11/run_all.sh --full          # pass@k experiment, 6 tasks, hours on a shared server, resumable; writes docs/assets/week11/*.png
 ```
 
 | path | what |
