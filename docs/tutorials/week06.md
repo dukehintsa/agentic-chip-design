@@ -280,7 +280,7 @@ Observed in our environment (`runs/week06/summary.json`, `max_route_layer="met3"
 | fail_demo | 0.55 / 0.594 | 0.6 | 11,898 | 535 | **failed at `gpl`** (GPL-0302) | | | | | | | | 9.7 |
 | clk5 (5 ns) | 0.4 / 0.479 | 0.6 | 15,318 | 581 | -2.758 | -15.06 | 0.408 | 2.14 | 1.29 | 9,547 | 0 | match | 419 |
 
-*util70 is only run with `run_lab.py --full`. Runtimes were measured while other jobs shared the CPU (load average 6–7 on 16 threads); on an idle 4-thread run the baseline took 86–104 s.*
+*util70 is only run with `run_lab.py --full`. Runtimes were measured while other jobs shared the CPU (load average 6–7 on 16 threads); a single baseline run takes 1.5–3 min depending on load (86 s with routing up to met5 on a quiet machine, 165 s with the met3 default under load average 11). The default 5-run script was re-run after the --full run and reproduced every number in this table exactly (the flow is deterministic).*
 
 ![utilisation sweep](../assets/week06/util_sweep.png)
 
