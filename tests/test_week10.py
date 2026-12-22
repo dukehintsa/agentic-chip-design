@@ -81,6 +81,14 @@ def test_hlrf_on_a_linear_limit_state():
     assert r["p_fail"] == pytest.approx(norm.cdf(-3.0), rel=0.15)
 
 
+def test_hlrf_does_not_oscillate_on_the_write_cliff():
+    # plain HL-RF jumped between ~0 and 12 sigma here and returned beta = 0.06 at NBL = 50 mV
+    betas = [sr.mpfp(sr.g_write, {**CELL, "nbl": nbl})[1] for nbl in (0.0, 0.05, 0.1)]
+    assert betas[0] < betas[1] < betas[2] and betas[1] > 6.0
+    z, beta, gz, _ = sr.mpfp(sr.g_write, {**CELL, "nbl": 0.05})
+    assert abs(gz) < 5e-3                       # the returned point is on the boundary
+
+
 def test_is_matches_mc_on_sram_write_moderate_sigma():
     z, beta, _, _ = sr.mpfp(sr.g_write, CELL, vdd=0.8)
     assert 2.0 < beta < 4.0
@@ -154,8 +162,8 @@ class _Factory:
 
 
 def test_multi_agent_orchestrator_with_scripted_llms(tmp_path):
-    h, log = ma.multi_agent(_Factory(), budget=8, seed=0, trace_dir=tmp_path)
-    assert len(h.trials) <= 8 and log["rounds"]
+    h, log = ma.multi_agent(_Factory(), budget=5, seed=0, trace_dir=tmp_path)
+    assert len(h.trials) <= 5 and log["rounds"]
     assert log["rounds"][0]["accepted"] in ("stability", "incumbent")
     assert {"start", "stability"} <= {t["source"] for t in h.trials}
     assert (tmp_path / "trace_arbiter_s0.jsonl").exists()

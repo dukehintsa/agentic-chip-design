@@ -266,15 +266,35 @@ def area(d: dict) -> float:
 
 # ------------------------------------------------------------------ reliability: beta and IS
 # --8<-- [start:hlrf]
-def mpfp(g, d, dim=6, iters=6, h=0.2, vdd=VDD):
-    """Most probable failure point by HL-RF iteration (Hasofer-Lind / Rackwitz-Fiessler).
+RAY_T = np.linspace(0.0, 12.0, 49)     # ray search grid [sigma], 0.25-sigma steps up to the 12-sigma cap
 
-    g(d, Z) > 0 is 'pass'. Linearise g at z_k (finite differences, batched), jump to the closest point
-    of the linearised boundary, repeat. Returns (z*, beta = |z*|, g(z*), n_evals).
+
+def ray_root(g, d, u, vdd=VDD) -> float:
+    """Distance t0 along the unit direction u where g first crosses zero (one batched call)."""
+    gt = g(d, RAY_T[:, None] * u[None, :], vdd)
+    i = np.flatnonzero(gt <= 0)
+    if len(i) == 0:
+        return float(RAY_T[-1])                      # no failure within 12 sigma: 'very safe'
+    i = int(i[0])
+    if i == 0:
+        return 0.0                                   # the nominal design already fails
+    return float(RAY_T[i - 1] + (RAY_T[i] - RAY_T[i - 1]) * gt[i - 1] / (gt[i - 1] - gt[i]))
+
+
+def mpfp(g, d, dim=6, iters=12, h=0.2, vdd=VDD, damping=0.5):
+    """Most probable failure point: HL-RF (Hasofer-Lind / Rackwitz-Fiessler) with a ray projection.
+
+    g(d, Z) > 0 is 'pass'. Each iteration linearises g at z_k (finite differences, batched) and takes the
+    HL-RF step towards the closest point of the linearised boundary (damped after the first step). Plain
+    HL-RF oscillates on SRAM limit states, which are flat near the nominal point and then fall off a
+    cliff. So the step only sets a *direction*: a batched search along that ray puts the iterate exactly
+    on the boundary. Every iterate is then a true boundary point, and the closest one is returned.
+    Returns (z*, beta = |z*|, g(z*), n_evals).
     """
     z = np.zeros(dim)
+    best_t, best_z = float(RAY_T[-1]), None
     n = 0
-    for _ in range(iters):
+    for k in range(iters):
         Z = np.vstack([z, z + h * np.eye(dim)])
         gz = g(d, Z, vdd)
         n += dim + 1
@@ -282,13 +302,23 @@ def mpfp(g, d, dim=6, iters=6, h=0.2, vdd=VDD):
         gn = np.linalg.norm(grad)
         if gn < 1e-9:
             break
-        z_new = (grad @ z - gz[0]) / gn ** 2 * grad
-        if np.linalg.norm(z_new) > 12:               # beyond 12 sigma: report 'very safe'
-            z_new = z_new / np.linalg.norm(z_new) * 12
-        if np.linalg.norm(z_new - z) < 0.02:
+        step = (grad @ z - gz[0]) / gn ** 2 * grad          # classic HL-RF update
+        if k > 0:
+            step = z + damping * (step - z)
+        if np.linalg.norm(step) < 1e-9:
+            break
+        u = step / np.linalg.norm(step)
+        t0 = ray_root(g, d, u, vdd)
+        n += len(RAY_T)
+        z_new = t0 * u
+        if t0 < best_t:
+            best_t, best_z = t0, z_new
+        if t0 == 0.0 or np.linalg.norm(z_new - z) < 0.03:
             z = z_new
             break
         z = z_new
+    if best_z is not None:
+        z = best_z
     gz = float(g(d, z[None, :], vdd)[0])
     n += 1
     return z, float(np.linalg.norm(z)), gz, n

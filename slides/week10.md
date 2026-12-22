@@ -10,7 +10,7 @@ Note: Week 9 did device loops. Today: circuits, where the spec is statistical an
 
 ## Capstone proposal due this week
 
-- Template, scope rules and rubric: course site, Capstone page
+- 2 pages: spec, layers, tools, non-LLM baseline, metrics, risks (course site, Capstone page)
 - Good building blocks from today: specialist agents, arbiter, equal-budget baseline, high-sigma verification
 
 Note: Remind them that a proposal needs a measurable success criterion and a non-LLM baseline.
@@ -128,7 +128,9 @@ Note: Half the samples land in the failure region; the weights undo the bias.
 
 $$z_{k+1} = \frac{\nabla g(z_k)^\top z_k - g(z_k)}{\lVert\nabla g(z_k)\rVert^2}\,\nabla g(z_k)$$
 
-- 7 evaluations per step (forward differences, batched), 3–6 steps
+- 7 evaluations per step (forward differences, batched), 3–6 steps on smooth $g$
+- SRAM $g$ is flat, then a cliff: plain HL-RF oscillated (β_write = 0.06 instead of 6.9 at NBL = 50 mV)
+- Fix: use the step only as a direction, ray-search onto the boundary, damp, keep the closest point
 - Write failure at 0.8 V: $z^* \approx (0, +2.4, -1.6, -0.1, 0, 0)$ σ
   - PG_L weaker, PU_L stronger: the textbook write failure
 
@@ -137,7 +139,7 @@ grad = (g(d, z + h*I) - g(d, z)) / h
 z = (grad @ z - g0) / (grad @ grad) * grad
 ```
 
-Note: The direction of z-star is the physics of the failure. Read it out loud.
+Note: The direction of z-star is the physics of the failure. Read it out loud. The oscillation bug is a real one from building this lab. We found it reading an agent trace: the stability agent added 50 mV of NBL and beta_write fell from 4.5 to 0.06, which is physically backwards.
 
 ---
 
@@ -156,15 +158,15 @@ Note: Kanj, Joshi and Nassif, DAC 2006: mixture importance sampling for SRAM.
 
 | Case | β | FORM | IS, n = 2000 | MC |
 |---|---|---|---|---|
-| A: write, 0.8 V | 2.89 | 1.9e-3 | 1.8e-3 ± 4 % | 1.6e-3 ± 12 % (n = 40k) |
-| B: read < 160 mV, 1.0 V | 2.04 | 4.1e-2 | 2.2e-2 ± 4 % | 2.3e-2 ± 5 % (n = 16k) |
-| C: write, 0.9 V | 4.47 | 3.9e-6 | 2.0e-6 ± 6 % | needs ~1.8e8 |
+| A: write, 0.8 V | 2.89 | 1.9e-3 | 1.85e-3 ± 4 % | 1.6e-3 ± 12 % (n = 40k) |
+| B: read < 160 mV, 1.0 V | 2.22 | 2.6e-2 | 2.4e-2 ± 4 % | 2.3e-2 ± 5 % (n = 16k) |
+| C: write, 0.9 V | 4.60 | 2.1e-6 | 2.0e-6 ± 5 % | needs ~1.9e8 |
 
 FORM gives the direction, IS gives the number
 
 ![IS vs MC](../assets/week10/w10_is_vs_mc.png)
 
-Note: Case B has a curved boundary; FORM is 2x off. IS uses the exact limit state at every sample.
+Note: FORM is within 4-11 % here, but only because beta is right. With the buggy HL-RF (beta 2.04 and 4.47 instead of 2.22 and 4.60) FORM was 1.7-1.9x off while IS did not move: IS uses z-star only to place samples.
 
 ---
 
@@ -181,8 +183,8 @@ Note: Same circuit, same evaluator; only the sampling density moved. About half 
 - $V_{DD}$ = 0.9 V, SKY130 1.8 V devices, L = 0.15 µm
 - Knobs: $W_{PD}$ 0.42–1.26, $W_{PG}$ 0.42–0.84, $W_{PU}$ 0.42–0.84 µm, WL under-drive 0–0.2 V, NBL 0–0.2 V
 - Minimise area s.t. $\beta_{read} \ge 6$, $\beta_{write} \ge 6$, $I_{read} \ge 8$ µA, leak ≤ 10 pA
-- Start: Week 3 sizing 0.84/0.42/0.42: **infeasible** ($\beta_{write}$ = 4.5)
-- One evaluation = nominal metrics + two HL-RF searches (~0.5 s)
+- Start: Week 3 sizing 0.84/0.42/0.42: **infeasible** ($\beta_{write}$ = 4.6)
+- One evaluation = nominal metrics + two MPFP searches (about 1 s)
 
 Note: Fast evaluator for the inner loop, SKY130 ngspice only for verification.
 
@@ -195,7 +197,7 @@ Note: Fast evaluator for the inner loop, SKY130 ngspice only for verification.
 - KCL per half-cell by vectorised bisection; batched Seevinck SNM
 - $\Delta V_t$ = gate-series source, identical in evaluator and SPICE
 
-Note: This is the gm/Id lookup-table idea from analog design applied to a bitcell. 76 s to build once; shipped with the repo.
+Note: This is the gm/Id lookup-table idea from analog design applied to a bitcell. One ngspice run of 1-4 min builds them; shipped with the repo.
 
 ---
 
@@ -239,20 +241,24 @@ Note: Report fallbacks per run. They are the multi-agent analogue of malformed t
 
 ![sizing convergence](../assets/week10/w10_sizing_convergence.png)
 
-GP-BO: 4.82–4.86 µm², $I_{read}$ and $\beta_{write}$ active; random: 2/3 seeds feasible
+| method | best feasible area | seeds feasible |
+|---|---|---|
+| GP-BO | 4.84 µm² | 3/3 |
+| random | 5.78 µm² | 2/3 |
+| 3-agent team (Qwen3-4B) | 5.95 µm² | 2/3 |
 
-Note: Fill in the multi-agent result from the tutorial run. The point is the method, not the winner.
+Note: The team kept 50 mV WL under-drive from round 1 and bought the lost read current back with a wider pass gate. The stability agent wrote propose() as text in 8 of 14 rounds. The arbiter called infeasible designs feasible. Zero tool-call errors in 148 calls. The point is the method, not the winner.
 
 ---
 
 ## Verify with real SKY130
 
-- All final designs × 7 half-cells (nominal read/write + both MPFPs) in **one** ngspice deck
-- Check: SPICE SNM at the read MPFP ≈ 100 mV? SPICE WM at the write MPFP ≈ 0?
-- SPICE-corrected β by linear interpolation along $0 \to z^*$:
-  $$\beta_{spice} = \beta\,\frac{g(0)}{g(0) - g(z^*)}$$
+- All final designs in **one** ngspice deck: nominal read/write/trip + both halves at $t\,z^*$, $t$ = 0.7 … 1.5
+- Where does SPICE cross the failure boundary along the ray? $\beta_{SPICE} \approx t_0\,\beta$
+- GP-BO designs: β_write 6.3–6.9 (evaluator) vs 6.1–7.6 (SPICE); β_read 7.3–7.6 vs 8.6–9.5
+- Nominal read SNM within 21 mV, write margin within 17 mV (9 designs, 251 half-cells, one deck)
 
-Note: SKY130 library load is 20-80 s, so we pay it exactly once.
+Note: SKY130 library load is 20-80 s, so we pay it exactly once (251 half-cells: 47 s on a quiet machine, about 5 min on a busy one). The write node near the boundary is high-gain (pull-up fighting the pass gate): its voltage at z* is not a robust check, the crossing position is. The evaluator is conservative on read by about 2 sigma.
 
 ---
 
@@ -261,7 +267,7 @@ Note: SKY130 library load is 20-80 s, so we pay it exactly once.
 - Nominal-only sizing
 - Pair vs single-device Pelgrom
 - Single-shift IS on symmetric failures
-- Trusting FORM on curved boundaries
+- Trusting FORM, or a single β (exponential sensitivity)
 - Verifying with the model you optimised
 - SPICE in the inner loop
 

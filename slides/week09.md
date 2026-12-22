@@ -209,7 +209,7 @@ Note: The interior optimum is around Lg 14-20 nm, t_si 3-4 nm, EOT 0.78 nm, phi_
 
 ![convergence](../assets/week09/w9_design_convergence.png)
 
-Note: Show the curves. Point out the spread across seeds, and that the agent can only be as good as how faithfully it calls BO.
+Note: Best feasible Ion, fast model, mean over 3 seeds: random 553, GP-BO 674, scripted BO-tool loop 636, agent + BO tool 456, agent without BO 573 uA/um. GP-BO is also the only method whose three final designs all stay feasible in the Week 2 model with Ion above 550.
 
 ---
 
@@ -232,12 +232,13 @@ Note: The tool is free: suggestions do not use the budget. Simulations do.
 
 ## Small-model failure modes we saw
 
-- Declares FINAL with budget left → orchestrator **resumes** with a state summary
-- Copies numbers wrongly (rare) → tool validates ranges
-- Without the BO tool: one-at-a-time physics moves, slower progress
+- With BO tool: copies suggestions exactly (seed 0 identical to a scripted loop)
+- Declares FINAL with budget left: "no design satisfies all constraints" (false)
+  - orchestrator **resumes** up to 3 times; it stopped again (seed 1: 13/20 evals)
+- Without the BO tool: one-at-a-time physics moves, never stops early, beats random on average
 - Prompt grows each step → sliding window (`WindowedLLM`)
 
-Note: Every guard is outside the LLM: budget accounting, validation, resumption. Report how often each fired.
+Note: Every guard is outside the LLM: budget accounting, validation, resumption. Resumes fired 0, 3 and 3 times with the BO tool and 1, 2 and 2 times without it. The model made zero tool-call errors in the six design runs (166 steps); its failure was judgement about when to stop, not syntax.
 
 ---
 

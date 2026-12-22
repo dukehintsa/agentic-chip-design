@@ -4,7 +4,7 @@
 #
 # Usage: bash labs/week10/run_all.sh             # needs the local LLM at $ACD_LLM_URL (127.0.0.1:8080)
 #        bash labs/week10/run_all.sh --no-llm    # baselines only
-#        bash labs/week10/run_all.sh --tables    # also regenerate the SKY130 I-V tables (+ ~1 min)
+#        bash labs/week10/run_all.sh --tables    # also regenerate the SKY130 I-V tables (+ 1-4 min)
 # Outputs: runs/week10/, figures in docs/assets/week10/
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

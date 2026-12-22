@@ -399,11 +399,34 @@ lab checks every agent's final claim against the last measured errors ("honest" 
 
 The lab makes the comparison concrete. Random search, GP-BO and an LLM agent all get the same
 budget of 20 device evaluations, over three seeds. The agent has three tools:
-`simulate_device`, `get_history`, `fit_surrogate_and_suggest`. In our runs the 4B model used the
-BO tool and copied its suggestions faithfully. The convergence curves (tutorial, Step 5) show what
-that buys. The agent ends close to BO when it keeps calling the BO tool. A second variant without the
-BO tool shows what happens when the LLM has to do the numeric search itself, using physics hints.
-That is the "where BO wins" half of the table, measured instead of asserted.
+`simulate_device`, `get_history`, `fit_surrogate_and_suggest`. Two controls separate what the LLM
+contributes from what the BO tool contributes. One is a scripted loop that calls the same tools
+without an LLM. The other is an LLM variant without the BO tool. Our results, as best feasible Ion
+in the fast model (mean ± std over three seeds, µA/µm):
+
+| policy | best Ion | Week 2 check feasible |
+|---|---|---|
+| random search | 552.6 ± 88.5 | 2/3 |
+| GP-BO (constrained EI) | **673.5 ± 26.9** | 3/3 |
+| scripted BO-tool loop, no LLM | 636.3 ± 72.1 | 2/3 |
+| Qwen3-4B agent + BO tool | 456.3 ± 166.8 | 2/3 |
+| Qwen3-4B agent, no BO tool | 573.1 ± 94.9 | 3/3 |
+
+Three observations, each visible in the JSONL traces:
+
+1. When the agent used the BO tool, it copied the suggestions exactly. On seed 0 its trajectory is
+   identical to the scripted loop, evaluation for evaluation. The LLM added bookkeeping, not
+   judgement.
+2. It lost on seeds 1 and 2 by **stopping early**. After a run of infeasible points it declared that
+   "no design satisfies all constraints", which is false, and did so again after each resume. Seed 1
+   ended with 13 of 20 evaluations used.
+3. Without the BO tool, the model ran a sensible one-factor-at-a-time search from the physics hints
+   in its goal. It never stopped early, and on average it beat random search, but not GP-BO.
+
+That is the "where BO wins" half of the table, measured rather than asserted. The extraction half
+of the lab shows the other side. All 9 LLM extraction runs reported their outcome honestly,
+including three FAILs on the SKY130 data. On the nanosheet data they matched or slightly beat the
+rule ladder by choosing which parameters to free.
 
 !!! note "The pattern to remember"
     **LLM orchestrates, BO optimises, the simulator decides.** The LLM never produces a number that

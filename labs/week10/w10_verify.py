@@ -6,12 +6,14 @@ deck contains seven half-cells, all driven by the single swept input:
 
   rd   read half, nominal            -> SPICE read SNM (both lobes)
   wr   write half (BL = -nbl), nominal -> V_Q,write ;  rf  right half with full WL -> trip point
-  ral/rar   read halves with the surrogate's read MPFP shift  dVt = sigma * z_read*
-  wal/war   write halves with the write MPFP shift
+  ral/rar   read halves with the shift t * sigma * z_read*  (t in RAY: a scan along the ray 0 -> z*)
+  wal/war   write halves with the shift t * sigma * z_write*
 
-At the MPFP the surrogate predicts read SNM (lobe 1) = S_MIN and write margin = 0. SPICE tells us how
-far off that is; a linear interpolation along the ray 0 -> z* turns the two SPICE values into a
-SPICE-corrected beta:  beta_spice = beta * g(0) / (g(0) - g(z*)).
+At t = 1 the surrogate predicts read SNM (lobe 1) = S_MIN and write margin = 0. SPICE tells us where
+along the ray the failure boundary really is: beta_spice = t0 * beta, with t0 the first SPICE zero
+crossing of the limit state on the scan (linear interpolation between scan points). The write
+limit state is a high-gain node (pull-up fighting the pass gate), so its value in mV near the
+boundary is very sensitive; the crossing position (in sigma) is the robust quantity to compare.
 
     python labs/week10/w10_verify.py     # ~1-2 min (one SKY130 library load)
 """
@@ -47,6 +49,10 @@ def designs_from_results(path: Path) -> list[dict]:
     return out
 
 
+RAY = (0.7, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5)
+CAP = 11.9          # beta at the HL-RF cap (12 sigma) is reported as '>= 12', no ray scan
+
+
 def halves_for(j: int, x: dict, m: dict, vdd: float) -> list:
     d = {k: x[k] for k in ("w_pd", "w_pg", "w_pu")}
     sig = sr.sigmas(x)
@@ -54,10 +60,26 @@ def halves_for(j: int, x: dict, m: dict, vdd: float) -> list:
     dv = lambda v, o: {"pd": float(v[o]), "pg": float(v[o + 1]), "pu": float(v[o + 2])}  # noqa: E731
     wl_rd = vdd - x["wl_ud"]
     H = ws.Half
-    return [H(f"rd{j}", **d, wl=wl_rd, bl=vdd), H(f"wr{j}", **d, wl=vdd, bl=-x["nbl"]),
-            H(f"rf{j}", **d, wl=vdd, bl=vdd),
-            H(f"ral{j}", **d, wl=wl_rd, bl=vdd, dvt=dv(zr, 0)), H(f"rar{j}", **d, wl=wl_rd, bl=vdd, dvt=dv(zr, 3)),
-            H(f"wal{j}", **d, wl=vdd, bl=-x["nbl"], dvt=dv(zw, 0)), H(f"war{j}", **d, wl=vdd, bl=vdd, dvt=dv(zw, 3))]
+    out = [H(f"rd{j}", **d, wl=wl_rd, bl=vdd), H(f"wr{j}", **d, wl=vdd, bl=-x["nbl"]),
+           H(f"rf{j}", **d, wl=vdd, bl=vdd)]
+    for k, t in enumerate(RAY):
+        if m["beta_read"] < CAP:
+            out += [H(f"ral{j}t{k}", **d, wl=wl_rd, bl=vdd, dvt=dv(t * zr, 0)),
+                    H(f"rar{j}t{k}", **d, wl=wl_rd, bl=vdd, dvt=dv(t * zr, 3))]
+        if m["beta_write"] < CAP:
+            out += [H(f"wal{j}t{k}", **d, wl=vdd, bl=-x["nbl"], dvt=dv(t * zw, 0)),
+                    H(f"war{j}t{k}", **d, wl=vdd, bl=vdd, dvt=dv(t * zw, 3))]
+    return out
+
+
+def crossing_beta(beta: float, g: list) -> float:
+    """First zero crossing of g(t) on the RAY scan, times beta (inf if none; already failing at RAY[0] -> beta*RAY[0])."""
+    if g[0] <= 0:
+        return beta * RAY[0]
+    for (t0, g0), (t1, g1) in zip(zip(RAY, g), zip(RAY[1:], g[1:])):
+        if g1 <= 0 < g0:
+            return beta * (t0 + (t1 - t0) * g0 / (g0 - g1))
+    return float("inf")
 
 
 def main(argv=None):
@@ -78,28 +100,41 @@ def main(argv=None):
     rows = []
     for j, d in enumerate(ds):
         f = lambda t: r[f"{t}{j}"][None, :]  # noqa: E731
+        m = d["m"]
         snm = float(sr.snm_batch(v, f("rd"), f("rd"))[0])
         wm = float(sr.trip_point(v, f("rf"))[0] - r[f"wr{j}"][0])
-        snm_mpfp = float(sr.snm_batch(v, f("ral"), f("rar"), lobe=1)[0])
-        wm_mpfp = float(sr.trip_point(v, f("war"))[0] - r[f"wal{j}"][0])
-        g0r, gzr = snm - sr.S_MIN, snm_mpfp - sr.S_MIN
-        b_r = d["m"]["beta_read"] * g0r / (g0r - gzr) if g0r - gzr > 1e-6 else float("inf")
-        b_w = d["m"]["beta_write"] * wm / (wm - wm_mpfp) if wm - wm_mpfp > 1e-6 else float("inf")
-        rows.append({**d, "spice": {"read_snm_mV": 1e3 * snm, "write_margin_mV": 1e3 * wm,
-                                    "read_snm_at_mpfp_mV": 1e3 * snm_mpfp, "write_margin_at_mpfp_mV": 1e3 * wm_mpfp,
-                                    "beta_read_spice": b_r, "beta_write_spice": b_w}})
+        sp = {"read_snm_mV": 1e3 * snm, "write_margin_mV": 1e3 * wm}
+        if m["beta_read"] < CAP:
+            g = [float(sr.snm_batch(v, r[f"ral{j}t{k}"][None, :], r[f"rar{j}t{k}"][None, :], lobe=1)[0]) - sr.S_MIN
+                 for k in range(len(RAY))]
+            sp["read_g_ray_mV"] = [round(1e3 * x, 1) for x in g]
+            sp["beta_read_spice"] = crossing_beta(m["beta_read"], g)
+        else:
+            sp["beta_read_spice"] = None
+        if m["beta_write"] < CAP:
+            g = [float(sr.trip_point(v, r[f"war{j}t{k}"][None, :])[0] - r[f"wal{j}t{k}"][0]) for k in range(len(RAY))]
+            sp["write_g_ray_mV"] = [round(1e3 * x, 1) for x in g]
+            sp["beta_write_spice"] = crossing_beta(m["beta_write"], g)
+        else:
+            sp["beta_write_spice"] = None
+        rows.append({**d, "spice": sp})
     (out / "verify_results.json").write_text(json.dumps(rows, indent=1, default=float))
     print(f"[verify] {len(ds)} designs, {len(halves)} half-cells in one ngspice run ({r['seconds']:.0f} s)")
-    print("[verify] method               seed | read SNM mV  sur / SPICE | WM mV  sur / SPICE | at MPFP: SNM_lobe1 "
-          "(target 100) WM (target 0) | beta_r sur/SPICE  beta_w sur/SPICE")
+    print("[verify] method                        seed | read SNM [mV] eval / SPICE | write margin [mV] eval / SPICE |"
+          " beta_read eval / SPICE | beta_write eval / SPICE")
     ok = True
+    def fmt(b):
+        if b is None:
+            return "  n/a"
+        if b == float("inf"):
+            return " >1.5b"
+        return " >=12" if b >= CAP else f"{b:5.2f}"
     for x in rows:
-        m, s = x["m"], x["spice"]
-        print(f"[verify] {x['method']:20s} {x['seed']:4d} | {m['read_snm_mV']:6.1f} / {s['read_snm_mV']:6.1f} | "
-              f"{m['write_margin_mV']:6.1f} / {s['write_margin_mV']:6.1f} | {s['read_snm_at_mpfp_mV']:7.1f} "
-              f"{s['write_margin_at_mpfp_mV']:7.1f} | {m['beta_read']:5.2f} / {s['beta_read_spice']:5.2f}  "
-              f"{m['beta_write']:5.2f} / {s['beta_write_spice']:5.2f}")
-        ok &= abs(s["read_snm_mV"] - m["read_snm_mV"]) < 60 and abs(s["write_margin_mV"] - m["write_margin_mV"]) < 80
+        m, s_ = x["m"], x["spice"]
+        print(f"[verify] {x['method']:29s} {x['seed']:4d} | {m['read_snm_mV']:6.1f} / {s_['read_snm_mV']:6.1f}"
+              f"             | {m['write_margin_mV']:6.1f} / {s_['write_margin_mV']:6.1f}                | "
+              f"{fmt(m['beta_read'])} / {fmt(s_['beta_read_spice'])} | {fmt(m['beta_write'])} / {fmt(s_['beta_write_spice'])}")
+        ok &= abs(s_["read_snm_mV"] - m["read_snm_mV"]) < 60 and abs(s_["write_margin_mV"] - m["write_margin_mV"]) < 80
     print(f"[verify] total {time.time() - t0:.0f} s")
     print(f"[verify] {'PASS' if ok else 'FAIL'}: surrogate within 60 mV (SNM) / 80 mV (WM) of SKY130 ngspice")
     return 0 if ok else 1

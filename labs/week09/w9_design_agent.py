@@ -19,6 +19,7 @@ import argparse
 import json
 import sys
 import time
+import warnings
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -164,6 +165,49 @@ def run_agent(llm, seed: int, budget: int, allow_bo: bool = True, trace: Path | 
     return h, info
 
 
+# --8<-- [start:scripted]
+def scripted_tool_loop(seed: int, budget: int, q: int = 2) -> bo.History:
+    """Control experiment WITHOUT an LLM: call the agent's own tools in the recommended pattern
+    (fit_surrogate_and_suggest(q), then simulate every suggestion). Any gap between this and the
+    LLM agent is due to the LLM, not to the tools."""
+    h = bo.History(budget)
+    reg = make_tools(h, seed)
+    while h.left > 0:
+        sug = json.loads(reg.call("fit_surrogate_and_suggest", {"n": q}))["suggestions"]
+        for x in sug:
+            if h.left <= 0:
+                break
+            reg.call("simulate_device", {k: x[k] for k in dev.NAMES})
+    return h
+# --8<-- [end:scripted]
+
+
+def replay_trace(path: Path, budget: int):
+    """Rebuild an agent's History from its JSONL trace (re-simulates every accepted simulate_device
+    call; the fast model is deterministic). Returns (History, info) or None."""
+    if not path.exists():
+        return None
+    h = bo.History(budget)
+    info = {"steps": 0, "restarts": -1, "tool_counts": {}, "tool_errors": 0, "final": "", "replayed": True}
+    for line in path.read_text().splitlines():
+        d = json.loads(line)
+        if d["kind"] == "goal":
+            info["restarts"] += 1
+        elif d["kind"] == "act":
+            info["steps"] += 1
+            info["tool_counts"][d["tool"]] = info["tool_counts"].get(d["tool"], 0) + 1
+        elif d["kind"] == "observe":
+            r = d["result"]
+            if not r.get("ok", True):
+                info["tool_errors"] += 1
+            elif d["tool"] == "simulate_device" and h.left > 0:
+                x = {k: r["result"][k] for k in dev.NAMES}
+                bo.evaluate(h, x, "agent")
+        elif d["kind"] == "final":
+            info["final"] = d["text"][:400]
+    return h, info
+
+
 def padded(c: np.ndarray, budget: int) -> np.ndarray:
     """Best-so-far curve padded to the budget (an agent that stops early keeps its best value)."""
     if c.size == 0:
@@ -179,7 +223,9 @@ def plot(curves: dict, budget: int, out: Path):
     for k, (name, cs) in enumerate(curves.items()):
         A = np.array([padded(c, budget) for c in cs])
         A = np.where(np.isfinite(A), A, np.nan)
-        med = np.nanmedian(A, axis=0)
+        with warnings.catch_warnings():          # columns before any feasible design are all-NaN
+            warnings.simplefilter("ignore", RuntimeWarning)
+            med = np.nanmedian(A, axis=0)
         for a in A:
             ax.plot(x, a, color=style.C[k], lw=0.8, alpha=0.35)
         ax.plot(x, med, color=style.C[k], lw=2.2, label=f"{name} (median of {len(cs)})")
@@ -200,19 +246,31 @@ def main(argv=None):
     ap.add_argument("--no-llm", action="store_true")
     ap.add_argument("--llm-only", action="store_true", help="also run the agent WITHOUT the BO tool")
     ap.add_argument("--no-hifi", action="store_true", help="skip Week-2 verification of the final designs")
+    ap.add_argument("--replay", action="store_true",
+                    help="do not call the LLM: rebuild the agent runs from runs/week09/trace_design_*.jsonl")
     ap.add_argument("-v", "--verbose", action="store_true")
     a = ap.parse_args(argv)
     out = run_dir("week09")
     seeds = list(range(a.seeds))
-    runs = {"random search": [], "GP-BO (cEI)": []}
+    runs = {"random search": [], "GP-BO (cEI)": [], "scripted BO-tool loop (no LLM)": []}
     t0 = time.time()
     for s in seeds:
         runs["random search"].append((s, bo.random_search(a.budget, s), {}))
         t = time.time()
         runs["GP-BO (cEI)"].append((s, bo.bo_run(a.budget, a.n_init, s), {"seconds": round(time.time() - t, 1)}))
+        runs["scripted BO-tool loop (no LLM)"].append((s, scripted_tool_loop(s, a.budget), {}))
         print(f"[design] seed {s}: random best {runs['random search'][-1][1].curve()[-1]:7.1f}, "
-              f"BO best {runs['GP-BO (cEI)'][-1][1].curve()[-1]:7.1f} uA/um")
-    if not a.no_llm:
+              f"BO best {runs['GP-BO (cEI)'][-1][1].curve()[-1]:7.1f}, scripted tool loop "
+              f"{runs['scripted BO-tool loop (no LLM)'][-1][1].curve()[-1]:7.1f} uA/um")
+    if a.replay:
+        for name, tag in (("LLM agent + BO tool", "bo"), ("LLM agent, no BO", "nobo")):
+            got = [(s, replay_trace(out / f"trace_design_{tag}_s{s}.jsonl", a.budget)) for s in seeds]
+            runs[name] = [(s, *r) for s, r in got if r is not None]
+            for s, h, info in runs[name]:
+                print(f"[design] seed {s}: {name} (replayed from trace): {h.n} evals, best {h.curve()[-1]:7.1f} uA/um, "
+                      f"{info['steps']} steps, {info['restarts']} resumes, {info['tool_errors']} tool errors, "
+                      f"tools {info['tool_counts']}")
+    elif not a.no_llm:
         from acd.llm import LocalLLM
         variants = [("LLM agent + BO tool", True)] + ([("LLM agent, no BO", False)] if a.llm_only else [])
         for name, allow in variants:

@@ -11,10 +11,11 @@
     **multi-agent** patterns, and it is also where they most easily go wrong.
 
 !!! info "Capstone proposal due this week"
-    Your capstone proposal is due at the end of Week 10. See the [capstone page](../capstone.md) for
-    the template, the scope rules, and the rubric. The agentic patterns from this week (specialist
-    agents, an arbiter, equal-budget baselines, high-sigma verification) are good building blocks for a
-    capstone.
+    Your capstone proposal is due at the end of Week 10. It is two pages: spec, abstraction layers,
+    tools, non-LLM baseline, metrics and risks. See the [capstone page](../capstone.md) for the
+    hard requirements and the timeline. The patterns from this week (specialist agents, an arbiter,
+    equal-budget baselines, high-sigma verification) make good building blocks. "SRAM macro
+    closure" is one of the listed example projects.
 
 ## Learning objectives
 
@@ -250,7 +251,18 @@ z_{k+1} = \frac{\nabla g(z_k)^\top z_k - g(z_k)}{\lVert \nabla g(z_k) \rVert^2}\
 $$
 
 Each step costs $d + 1 = 7$ evaluations with forward differences, batched into one vectorised
-call. It usually converges in 3–6 steps. The direction of $z^*$ is the physics of the failure. For
+call. On smooth limit states it converges in 3–6 steps. SRAM limit states are not smooth in the
+useful sense. The write margin is almost flat near the nominal point and then falls off a cliff
+when the pull-up starts winning, so the linearisation at the origin points almost anywhere. In our
+first version of the lab, plain HL-RF jumped between the origin and the 12σ cap. For a cell with
+50 mV of negative bit line it returned $\beta_{write}$ = 0.06 instead of 6.9, and the optimisers
+learned to avoid the assist for that reason alone. The lab now uses the HL-RF step only for a
+**direction** $u_k$. A batched search along the ray $t\,u_k$ (49 points, 0–12σ) then puts the
+iterate exactly on the boundary, steps after the first are damped by ½, and the closest boundary
+point found is returned. On three test cells this matches a Nelder–Mead minimisation of the ray
+distance to within 0.03σ. The cost is about 60 evaluations per step, still in two vectorised calls.
+Treat any reliability index from a search as a claim to check. Monotone trends (more assist, larger
+β) and a ray scan are cheap tests. The direction of $z^*$ is the physics of the failure. For
 the write failure at 0.8 V the lab finds $z^* \approx$ (0.0, +2.4, −1.6, −0.1, 0.0, 0.0) in units of
 σ, ordered (PD_L, PG_L, PU_L, PD_R, PG_R, PU_R). That reads: PG_L's $V_t$ up (weaker pass gate) and
 PU_L's $|V_t|$ down (stronger pull-up), while the right half barely matters. That is the textbook
@@ -270,16 +282,22 @@ lobe 1 alone (a smooth function) and mirrors it.
 
 | Case | β (HL-RF) | FORM $k\,\Phi(-\beta)$ | IS (n = 2000) | brute-force MC |
 |---|---|---|---|---|
-| A: write, Week-3 cell, 0.8 V | 2.89 | 1.9e-3 | 1.8e-3 ± 0.08e-3 | 1.6e-3 ± 0.2e-3 (n = 40,000, 65 fails) |
-| B: read SNM < 160 mV, aggressive cell (0.42/0.84/0.42), 1.0 V | 2.04 | 4.1e-2 (k = 2) | 2.2e-2 ± 0.1e-2 | 2.3e-2 ± 0.12e-2 (n = 16,000, 372 fails) |
-| C: write, Week-3 cell, 0.9 V (lab operating point) | 4.47 | 3.9e-6 | 2.0e-6 ± 0.11e-6 | would need ~1.8e8 samples |
+| A: write, Week-3 cell, 0.8 V | 2.89 | 1.9e-3 | 1.85e-3 ± 0.08e-3 | 1.6e-3 ± 0.2e-3 (n = 40,000, 65 fails) |
+| B: read SNM < 160 mV, aggressive cell (0.42/0.84/0.42), 1.0 V | 2.22 | 2.6e-2 (k = 2) | 2.4e-2 ± 0.1e-2 | 2.3e-2 ± 0.12e-2 (n = 16,000, 372 fails) |
+| C: write, Week-3 cell, 0.9 V (lab operating point) | 4.60 | 2.1e-6 | 2.0e-6 ± 0.10e-6 | would need ~1.9e8 samples |
 
-In case A, IS with 2000 samples (4.3 s including the MPFP search) has a 4 % relative error. MC with
-20× more samples (92 s) has a 12 % error. IS and MC agree within about one combined standard error
-in both A and B. In case B the boundary is strongly curved, so FORM is off by 2×, while IS (which
-uses the exact limit state at every sample) agrees with MC. In case C, at the lab's operating point,
-brute force would need about $1.8\times10^8$ samples for the 6 % relative error that IS reaches with
-2000. Again FORM is 2× pessimistic.
+In case A, IS with 2000 samples (2 s plus the MPFP search) has a 4 % relative error. MC with 20×
+more samples (52 s) has a 12 % error. IS and MC agree within about one combined standard error in
+both A and B. In case C, at the lab's operating point, brute force would need about
+$1.9\times10^8$ samples for the 5 % relative error that IS reaches with 2000.
+
+Here FORM is within 4–11 % of IS, because these boundaries are only mildly curved near $z^*$. That
+agreement depends on having the right $\beta$. With the oscillating HL-RF of Section 5.3, our first
+run reported $\beta$ = 2.04 for case B and 4.47 for case C, and FORM came out 1.7× and 1.9× too
+high. IS was unaffected: it uses $z^*$ only to place samples, and a slightly wrong shift costs
+variance, not bias. The sensitivity is easy to estimate. Since
+$d\ln\Phi(-\beta)/d\beta \approx -\beta$, an error of 0.13σ at $\beta$ = 4.6 is already a factor
+of 1.8 in probability.
 
 ## 6. Multi-agent patterns for sizing
 
@@ -316,12 +334,21 @@ brute force would need about $1.8\times10^8$ samples for the 6 % relative error 
 A multi-agent system is a policy like any other (Week 9). Compare it with random search and GP-BO at
 the same number of evaluations, over at least three seeds, and plot best-feasible-area against
 evaluations. Report LLM calls and wall-clock time separately. In the lab, the multi-agent loop
-starts from the Week 3 sizing. It is infeasible at 0.9 V ($\beta_{write}$ = 4.5 < 6). The
-specialists have to fix write margin and then reduce area while the arbiter guards feasibility. The
-tutorial reports where it ended up against BO and random search. The honest expectation for a 4B
-model is: competitive with random search, behind BO on final area, and better than both on
-**interpretability**, because each step comes with a one-sentence rationale tied to a measured
-number.
+starts from the Week 3 sizing. It is infeasible at 0.9 V ($\beta_{write}$ = 4.6 < 6). Our results at 24
+evaluations, as best feasible area: GP-BO 4.84 µm² on 3/3 seeds, random search 5.78 µm² on 2/3, and
+the Qwen3-4B team 5.95 µm² on 2/3. The team made zero tool-call errors in 148 LLM calls, and every
+decision comes with a rationale next to measured numbers. It lost for three reasons visible in the
+traces:
+
+* An early structural choice, 50 mV of WL under-drive, was never revisited. It costs read current,
+  and the team paid for that with a wider pass gate.
+* One specialist (stability) wrote its tool call as text in 8 of 14 rounds, so its proposals were
+  lost.
+* The arbiter described infeasible designs as feasible.
+
+The last point is why feasibility is computed by the orchestrator and never taken from an agent's
+prose. Interpretability is real, but it is not a substitute for a good optimiser on a small
+continuous problem.
 
 ## 7. Common pitfalls
 
@@ -331,8 +358,9 @@ number.
   than $\sigma(V_t)$ of one device. Be explicit about which one you use.
 * **Single-shift IS on a symmetric problem.** It underestimates by the number of missed failure
   regions. Use mixtures, or check with a moderate-sigma MC.
-* **Trusting FORM on curved boundaries.** In case B, FORM was 2× off. FORM gives a direction, IS
-  gives the number.
+* **Trusting FORM, or a single β.** FORM error grows exponentially with the error in β: an error
+  of 0.13σ at β = 4.6 made FORM 1.9× off in our first run. On curved boundaries FORM is off even
+  with the right β. FORM gives a direction, IS gives the number.
 * **Verifying with the same model you optimised.** The fast evaluator is a table model built from
   SKY130 ngspice, but the final word comes from SPICE itself. The tutorial re-simulates every final
   design, and its most probable failure point, in one batched ngspice deck.

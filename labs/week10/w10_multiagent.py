@@ -303,6 +303,7 @@ def multi_agent(llm_factory, budget: int, seed: int, trace_dir: Path | None = No
             choice, (new_x, new_m) = "incumbent", options["incumbent"]
         inc_x, inc_m = new_x, new_m
         log["llm_calls"] += sum(l.usage.calls for l in llms)
+        log["server_waits"] = log.get("server_waits", 0) + sum(getattr(l.llm, "waits", 0) for l in llms)
         log["rounds"].append({"round": rnd_i, "options": table, "accepted": choice, "reason": abox.get("reason", ""),
                               "evals_used": len(h.trials)})
     return h, log
@@ -356,13 +357,14 @@ def main(argv=None):
     print(f"[sizing] baselines done in {time.time() - t0:.0f} s")
     if not a.no_llm:
         from acd.llm import LocalLLM
+        from w9_agentkit import RetryLLM
         if LocalLLM().health():
             for s in seeds:
                 for role in ("stability", "area", "arbiter"):
                     (out / f"trace_{role}_s{s}.jsonl").unlink(missing_ok=True)
             t1 = time.time()
             with ThreadPoolExecutor(max_workers=3) as ex:
-                fs = [ex.submit(multi_agent, LocalLLM, a.budget, s, out, a.verbose) for s in seeds]
+                fs = [ex.submit(multi_agent, lambda: RetryLLM(LocalLLM()), a.budget, s, out, a.verbose) for s in seeds]
                 runs["multi-agent (LLM)"] = [(s, *f.result()) for s, f in zip(seeds, fs)]
             print(f"[sizing] multi-agent runs done in {time.time() - t1:.0f} s")
         else:
