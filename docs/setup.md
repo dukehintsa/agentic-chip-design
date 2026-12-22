@@ -23,7 +23,7 @@ bash setup/install.sh          # ~15-30 min, needs internet once
 `install.sh` does four things:
 
 1. **`acd-eda` env.** Creates it from `environment-eda.yml`: Yosys 0.38, OpenROAD (with OpenSTA as `sta`), Icarus Verilog, ngspice 41, Magic, Netgen and KLayout, all from the LiteX-Hub channel. These builds pin Python 3.8, so they live in a separate environment.
-2. **`acd` env.** Creates it from `environment.yml`: Python 3.11, NumPy/SciPy, PySCF, DEVSIM, scikit-learn, llama.cpp, MkDocs, and the course library `acd` installed in editable mode.
+2. **`acd` env.** Creates it from `environment.yml`: Python 3.11, NumPy/SciPy, PySCF, DEVSIM, scikit-learn, llama.cpp (CUDA or CPU build), MkDocs, and the course library `acd` installed in editable mode.
 3. **SKY130 PDK.** Installs it with `ciel` into `~/.ciel`. The labs were tested with open_pdks `792ef670…`.
 4. **Local model.** Downloads the default model, Qwen3-4B-Instruct-2507 Q4_K_M GGUF (2.5 GB, Apache-2.0).
 
@@ -91,14 +91,14 @@ The tutorial pages walk through the same steps one at a time and show the expect
     ```
     Tool versions in the image differ from the tested ones. OpenROAD Tcl syntax in particular changes between releases.
 
-??? note "GPU build of llama.cpp"
-    The conda-forge `llama.cpp` package is CPU-only on Linux. For an NVIDIA GPU, build from source:
+??? note "GPU acceleration for llama.cpp"
+    conda-forge's `llama.cpp` package has CUDA builds, and the solver usually picks one automatically on machines with an NVIDIA driver. Check with `llama-server --list-devices`. If it shows no CUDA device, or the CUDA build doesn't match your GPU architecture (`device kernel image is invalid`), build from source:
     ```bash
     git clone https://github.com/ggml-org/llama.cpp && cd llama.cpp
     cmake -B build -DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=native && cmake --build build -j
     export PATH=$PWD/build/bin:$PATH
     ```
-    Alternatively, install [Ollama](https://ollama.com). It ships GPU support and an OpenAI-compatible `/v1` endpoint. See [Offline local agents](offline-agents.md).
+    Alternatively, install [Ollama](https://ollama.com), which ships GPU support and an OpenAI-compatible `/v1` endpoint. See [Offline local agents](offline-agents.md).
 
 ## 5. Building this website locally
 

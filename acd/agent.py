@@ -102,7 +102,11 @@ class Agent:
                     args = {}
                 self._trace("act", step=step, tool=name, args=args)
                 allowed, why = (True, "")
-                if self.gate:
+                if self.tool_subset is not None and name not in self.tool_subset:
+                    # hidden tools must not be callable just because the model (or an injected
+                    # instruction) knows their name: the subset is an allow-list (Week 14)
+                    allowed, why = False, f"tool {name!r} is not in this agent's allow-list"
+                elif self.gate:
                     allowed, why = self.gate(name, args)
                 if not allowed:
                     result_s = json.dumps({"ok": False, "error": f"BLOCKED by governance gate: {why}"})

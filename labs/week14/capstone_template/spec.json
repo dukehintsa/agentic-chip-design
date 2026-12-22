@@ -1,0 +1,18 @@
+{
+  "name": "mac8_array_tops_per_watt",
+  "description": "Choose the PE clock target, the ABC synthesis script, the array size and the supply voltage of an N x N systolic array of mac8 PEs (SKY130, tt) to MAXIMISE chip-level TOPS/W.",
+  "layers": ["device: alpha-power VDD scaling fitted to SKY130 ngspice data (W3/W7)",
+             "logic: Yosys + ABC synthesis and OpenSTA timing of mac8 (W5)",
+             "system: systolic-array energy/throughput/area model (W7)"],
+  "objective": {"metric": "tops_w_chip", "sense": "max"},
+  "constraints": {"gops_min": 40.0, "area_mm2_max": 4.0, "timing_met": true},
+  "knobs": {
+    "clock_ns": [7.0, 7.5, 8.0, 9.0, 10.0],
+    "abc_script": ["area", "delay"],
+    "n": [8, 16, 32],
+    "vdd": {"min": 1.2, "max": 1.95, "step": 0.05}
+  },
+  "budget": {"evaluate_array": 8, "synthesize_pe": 8},
+  "quick_budget": {"evaluate_array": 4, "synthesize_pe": 2},
+  "autonomy_level": 3
+}

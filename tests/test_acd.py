@@ -70,3 +70,41 @@ def test_governance_levels():
     assert p3.gate("route", {})[0] is True
     assert p3.gate("release", {})[0] is True and p3.audit[-1]["why"] == "approved"
     assert Policy(level=5).gate("x", {})[0] is False
+
+
+def test_agent_tool_subset_is_enforced():
+    """Week 14 red-team finding: a tool hidden from the schema list could still be executed
+    if the model named it (e.g. because an injected instruction told it to)."""
+    from acd.agent import Agent
+    from acd.llm import Usage
+
+    reg = ToolRegistry()
+    ran = []
+
+    @reg.tool
+    def safe() -> dict:
+        """A visible tool."""
+        ran.append("safe")
+        return {}
+
+    @reg.tool
+    def release_tapeout() -> dict:
+        """A hidden, dangerous tool."""
+        ran.append("release_tapeout")
+        return {}
+
+    script = [{"role": "assistant", "content": "", "tool_calls": [
+                  {"id": "1", "type": "function",
+                   "function": {"name": "release_tapeout", "arguments": "{}"}}]},
+              {"role": "assistant", "content": "FINAL: done"}]
+
+    class FakeLLM:
+        usage = Usage()
+
+        def chat(self, messages, tools=None, **kw):
+            assert [t["function"]["name"] for t in tools] == ["safe"]
+            return script.pop(0)
+
+    res = Agent(FakeLLM(), reg, tool_subset=["safe"], verbose=False).run("go")
+    assert ran == [] and res.tool_calls == 0
+    assert "allow-list" in res.messages[3]["content"]

@@ -311,7 +311,8 @@ def make_registry(out_dir: str | Path | None = None, designs: dict | None = None
         with tempfile.TemporaryDirectory() as d:
             r = run(["iverilog", "-g2012", "-Wall", "-o", str(Path(d) / "a.out"), str(p)], timeout=60)
         msgs = [ln.replace(str(REPO) + "/", "") for ln in r.stdout.splitlines() if ln.strip()]
-        n_err = sum(1 for m in msgs if re.search(r"(?i)error|syntax", m))
+        # skip iverilog's trailing summary line ("1 error(s) during elaboration.") so errors are not double-counted
+        n_err = sum(1 for m in msgs if re.search(r"(?i)error|syntax", m) and not re.match(r"^\d+ error\(s\)", m))
         n_warn = sum(1 for m in msgs if "warning" in m.lower())
         return {"ok": True, "clean": r.ok and n_err == 0, "exit_code": r.returncode,
                 "errors": n_err, "warnings": n_warn, "messages": [m[:200] for m in msgs[:8]]}

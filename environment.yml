@@ -15,7 +15,7 @@ dependencies:
   - pyyaml
   - requests
   - pytest
-  # --- local LLM serving (CPU build; see docs/offline-agents.md for GPU) ---
+  # --- local LLM serving (conda-forge picks a CUDA build when a driver is present) ---
   - conda-forge::llama.cpp
   - pip
   - pip:

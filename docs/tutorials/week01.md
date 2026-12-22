@@ -39,7 +39,7 @@ Reference output (LDA, `gth-dzvp`, 4×4×4 k-mesh):
 [w1] X1c - VBM = 0.578 eV,  L1c - VBM = 1.397 eV
 [w1] electron: m_l = 0.921, m_t = 0.187  (exp 0.916 / 0.191);  m_dos = 1.051 (exp 1.08), m_cond = 0.255 (exp 0.26)
 [w1] holes: m_hh[100] = 0.253, m_hh[111] = 0.624, m_lh[100] = 0.159, m_lh[111] = 0.094;  m_h,dos ~ 0.483 (exp ~0.55 at 4 K, 0.81 at 300 K)
-[w1] wrote /mnt/d/ECE999/agentic-chip-design/runs/week01/si_params.json  total runtime 971 s
+[w1] wrote runs/week01/si_params.json  total runtime 971 s
 ```
 
 Then work through the steps to understand what each line means.

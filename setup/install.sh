@@ -6,9 +6,9 @@ REPO="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$REPO"
 command -v conda >/dev/null || { echo "Install Miniforge first: https://github.com/conda-forge/miniforge"; exit 1; }
 echo "== 1/4  EDA env (yosys, openroad, sta, iverilog, ngspice, magic, netgen, klayout)"
-conda env list | grep -q '^acd-eda ' || conda env create -f environment-eda.yml
+conda env list | grep -q '^acd-eda ' || conda env create --solver=libmamba -f environment-eda.yml
 echo "== 2/4  Python env (numpy/scipy, pyscf, devsim, scikit-learn, llama.cpp, mkdocs)"
-conda env list | grep -q '^acd ' || conda env create -f environment.yml
+conda env list | grep -q '^acd ' || conda env create --solver=libmamba -f environment.yml
 eval "$(conda shell.bash hook)"; conda activate acd
 echo "== 3/4  SKY130 PDK via ciel"
 export PDK_ROOT="${PDK_ROOT:-$HOME/.ciel}"
