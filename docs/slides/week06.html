@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Week 6 — Physical Design &amp; Signoff (RTL → GDSII)</title>
+<title>Week 6 · Physical Design &amp; Signoff (RTL → GDSII)</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reset.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/theme/white.css">
@@ -11,16 +11,30 @@
 <link rel="stylesheet" href="../assets/slides.css">
 </head>
 <body>
-<div class="reveal"><div class="slides">
+<div class="reveal" data-acd-week="6" data-acd-course="Agentic Chip Design: Atoms to Systems" data-acd-short="Week 6 · Physical Design &amp; Signoff (RTL → GDSII)"><div class="slides">
 <section data-markdown data-separator="^\n---\n" data-separator-vertical="^\n--\n" data-separator-notes="^Note:">
 <textarea data-template>
-# Week 6 — Physical Design & Signoff (RTL → GDSII)
-
-Agentic Chip Design: Atoms to Systems
-
-Part 1 · Week 6 of 7
+<!-- .slide: class="acd-title" -->
+<div class="ts-course">Agentic Chip Design: Atoms to Systems</div>
+<div class="ts-week">Week 6</div>
+<h1>Physical Design &amp; Signoff</h1>
+<div class="ts-sub">RTL → GDSII</div>
+<div class="ts-part">Part 1 · Physics to silicon, by hand</div>
+<div class="ts-meta">Hintsa Fisseha Hishe · Duke University</div>
 
 Note: Last week mac8 became a netlist. Today it becomes polygons, and we prove the polygons are manufacturable (DRC) and are the circuit we meant (LVS).
+
+---
+
+## Learning objectives
+
+By the end of this week you should be able to:
+
+- Walk the physical-design flow: floorplan → PDN → place → CTS → route → signoff
+- Size a floorplan from cell area, utilisation and aspect ratio
+- Explain analytic global placement, legalisation and clock-tree goals
+- Tell router-clean from DRC-clean; run extraction, post-route STA, DRC, LVS
+- Read the reports an agent will later have to act on
 
 ---
 
@@ -349,17 +363,31 @@ Note: This is util 0.55 with default density, run deliberately in the lab.
 
 Note: Exercises in the tutorial: aspect ratio, PDN pitch, abc area vs delay, KLayout DRC cross-check.
 
+---
+
+<!-- .slide: class="acd-closing" -->
+## Wrap-up
+
+<div class="wrap-grid">
+<div class="wrap-card"><div class="wrap-k">Lab 6</div><div class="wrap-v"><a href="../tutorials/week06/">OpenROAD flow to GDS, DRC, LVS</a></div><div class="wrap-s"><code>bash labs/week06/run_all.sh</code></div></div>
+<div class="wrap-card"><div class="wrap-k">Read</div><div class="wrap-v"><a href="../lectures/week06/">Lecture notes, Week 6</a></div><div class="wrap-s">review questions at the end</div></div>
+<div class="wrap-card"><div class="wrap-k">Next week</div><div class="wrap-v">Week 7: System-Level Integration &amp; DTCO</div><div class="wrap-s">&nbsp;</div></div>
+</div>
+
+<div class="wrap-q">Questions?</div>
 </textarea>
 </section>
 </div></div>
-<div class="acd-footer"><a href="../">&#8962; Course site</a> &middot; Week 6 — Physical Design &amp; Signoff (RTL → GDSII)</div>
 <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/markdown/markdown.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/highlight/highlight.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/notes/notes.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/math/math.js"></script>
+<script src="../assets/slides.js"></script>
 <script>
-Reveal.initialize({hash: true, slideNumber: 'c/t', width: 1280, height: 760, margin: 0.06,
+Reveal.initialize({hash: true, width: 1280, height: 720, margin: 0, center: false,
+  controls: true, controlsTutorial: false, progress: true, slideNumber: false, transition: 'fade',
+  transitionSpeed: 'fast', pdfSeparateFragments: false,
   plugins: [RevealMarkdown, RevealHighlight, RevealNotes, RevealMath.KaTeX]});
 </script>
 </body>

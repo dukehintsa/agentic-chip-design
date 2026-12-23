@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Week 8 — Foundations of Agentic EDA</title>
+<title>Week 8 · Foundations of Agentic EDA</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reset.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/theme/white.css">
@@ -11,14 +11,16 @@
 <link rel="stylesheet" href="../assets/slides.css">
 </head>
 <body>
-<div class="reveal"><div class="slides">
+<div class="reveal" data-acd-week="8" data-acd-course="Agentic Chip Design: Atoms to Systems" data-acd-short="Week 8 · Foundations of Agentic EDA"><div class="slides">
 <section data-markdown data-separator="^\n---\n" data-separator-vertical="^\n--\n" data-separator-notes="^Note:">
 <textarea data-template>
-# Week 8 — Foundations of Agentic EDA
+<!-- .slide: class="acd-title" -->
+<div class="ts-course">Agentic Chip Design: Atoms to Systems</div>
+<div class="ts-week">Week 8</div>
+<h1>Foundations of Agentic EDA</h1>
 
-Agentic Chip Design: Atoms to Systems
-
-Part 2 begins: the same tools, now driven by a local LLM
+<div class="ts-part">Part 2 · Agentic semiconductor design</div>
+<div class="ts-meta">Hintsa Fisseha Hishe · Duke University</div>
 
 Note: For seven weeks you ran the tools by hand. From today a 4B-parameter model on your laptop runs them, through typed tools, with budgets and deterministic rewards. We also compare it honestly with a 15-line script.
 
@@ -366,17 +368,31 @@ Fix: move intelligence into the harness: hints, validation, decomposition, verif
 - Offline proof: `bash setup/offline_run.sh python labs/week08/run_agent.py --quick`
 - Next week: surrogates and Bayesian optimization vs LLM agents on device loops
 
+---
+
+<!-- .slide: class="acd-closing" -->
+## Wrap-up
+
+<div class="wrap-grid">
+<div class="wrap-card"><div class="wrap-k">Lab 8</div><div class="wrap-v"><a href="../tutorials/week08/">Your first offline EDA agent</a></div><div class="wrap-s"><code>bash labs/week08/run_all.sh</code></div></div>
+<div class="wrap-card"><div class="wrap-k">Read</div><div class="wrap-v"><a href="../lectures/week08/">Lecture notes, Week 8</a></div><div class="wrap-s">review questions at the end</div></div>
+<div class="wrap-card"><div class="wrap-k">Next week</div><div class="wrap-v">Week 9: Agentic Materials Discovery &amp; TCAD</div><div class="wrap-s">&nbsp;</div></div>
+</div>
+
+<div class="wrap-q">Questions?</div>
 </textarea>
 </section>
 </div></div>
-<div class="acd-footer"><a href="../">&#8962; Course site</a> &middot; Week 8 — Foundations of Agentic EDA</div>
 <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/markdown/markdown.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/highlight/highlight.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/notes/notes.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/math/math.js"></script>
+<script src="../assets/slides.js"></script>
 <script>
-Reveal.initialize({hash: true, slideNumber: 'c/t', width: 1280, height: 760, margin: 0.06,
+Reveal.initialize({hash: true, width: 1280, height: 720, margin: 0, center: false,
+  controls: true, controlsTutorial: false, progress: true, slideNumber: false, transition: 'fade',
+  transitionSpeed: 'fast', pdfSeparateFragments: false,
   plugins: [RevealMarkdown, RevealHighlight, RevealNotes, RevealMath.KaTeX]});
 </script>
 </body>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Week 13 — Cross-Stack DTCO &amp; Multi-Agent Systems</title>
+<title>Week 13 · Cross-Stack DTCO &amp; Multi-Agent Systems</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reset.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/theme/white.css">
@@ -11,14 +11,16 @@
 <link rel="stylesheet" href="../assets/slides.css">
 </head>
 <body>
-<div class="reveal"><div class="slides">
+<div class="reveal" data-acd-week="13" data-acd-course="Agentic Chip Design: Atoms to Systems" data-acd-short="Week 13 · Cross-Stack DTCO &amp; Multi-Agent Systems"><div class="slides">
 <section data-markdown data-separator="^\n---\n" data-separator-vertical="^\n--\n" data-separator-notes="^Note:">
 <textarea data-template>
-# Week 13 — Cross-Stack DTCO & Multi-Agent Systems
+<!-- .slide: class="acd-title" -->
+<div class="ts-course">Agentic Chip Design: Atoms to Systems</div>
+<div class="ts-week">Week 13</div>
+<h1>Cross-Stack DTCO &amp; Multi-Agent Systems</h1>
 
-Agentic Chip Design: Atoms to Systems
-
-A planner, specialists, a memory, and a human at the gate
+<div class="ts-part">Part 2 · Agentic semiconductor design</div>
+<div class="ts-meta">Hintsa Fisseha Hishe · Duke University</div>
 
 Note: Weeks 8-12 built one agent per layer. Today they become a team that works on one cross-stack problem, and we measure whether the team beats plain optimisers.
 
@@ -384,17 +386,31 @@ Note: The skeleton mode runs in seconds without an LLM. Use it to debug the aggr
 
 Note: Answers to the first two are in the lecture notes' Section 5.
 
+---
+
+<!-- .slide: class="acd-closing" -->
+## Wrap-up
+
+<div class="wrap-grid">
+<div class="wrap-card"><div class="wrap-k">Lab 13</div><div class="wrap-v"><a href="../tutorials/week13/">Hierarchical multi-agent DTCO</a></div><div class="wrap-s"><code>bash labs/week13/run_all.sh</code></div></div>
+<div class="wrap-card"><div class="wrap-k">Read</div><div class="wrap-v"><a href="../lectures/week13/">Lecture notes, Week 13</a></div><div class="wrap-s">review questions at the end</div></div>
+<div class="wrap-card"><div class="wrap-k">Next week</div><div class="wrap-v">Week 14: Benchmarks, Security &amp; Final Capstone</div><div class="wrap-s">&nbsp;</div></div>
+</div>
+
+<div class="wrap-q">Questions?</div>
 </textarea>
 </section>
 </div></div>
-<div class="acd-footer"><a href="../">&#8962; Course site</a> &middot; Week 13 — Cross-Stack DTCO &amp; Multi-Agent Systems</div>
 <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/markdown/markdown.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/highlight/highlight.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/notes/notes.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/math/math.js"></script>
+<script src="../assets/slides.js"></script>
 <script>
-Reveal.initialize({hash: true, slideNumber: 'c/t', width: 1280, height: 760, margin: 0.06,
+Reveal.initialize({hash: true, width: 1280, height: 720, margin: 0, center: false,
+  controls: true, controlsTutorial: false, progress: true, slideNumber: false, transition: 'fade',
+  transitionSpeed: 'fast', pdfSeparateFragments: false,
   plugins: [RevealMarkdown, RevealHighlight, RevealNotes, RevealMath.KaTeX]});
 </script>
 </body>

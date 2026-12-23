@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Week 9 — Agentic Materials Discovery &amp; TCAD</title>
+<title>Week 9 · Agentic Materials Discovery &amp; TCAD</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reset.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/theme/white.css">
@@ -11,16 +11,30 @@
 <link rel="stylesheet" href="../assets/slides.css">
 </head>
 <body>
-<div class="reveal"><div class="slides">
+<div class="reveal" data-acd-week="9" data-acd-course="Agentic Chip Design: Atoms to Systems" data-acd-short="Week 9 · Agentic Materials Discovery &amp; TCAD"><div class="slides">
 <section data-markdown data-separator="^\n---\n" data-separator-vertical="^\n--\n" data-separator-notes="^Note:">
 <textarea data-template>
-# Week 9 — Agentic Materials Discovery & TCAD
+<!-- .slide: class="acd-title" -->
+<div class="ts-course">Agentic Chip Design: Atoms to Systems</div>
+<div class="ts-week">Week 9</div>
+<h1>Agentic Materials Discovery &amp; TCAD</h1>
 
-Agentic Chip Design: Atoms to Systems
-
-Surrogates, Bayesian optimization, and error-bounded extraction loops
+<div class="ts-part">Part 2 · Agentic semiconductor design</div>
+<div class="ts-meta">Hintsa Fisseha Hishe · Duke University</div>
 
 Note: Part 2 meets Part 1. The Week 1-3 tools become closed loops. Theme of the day: LLM orchestrates, BO optimises, the simulator decides.
+
+---
+
+## Learning objectives
+
+By the end of this week you should be able to:
+
+- Design a DFT-in-the-loop screening funnel with fidelity tiers
+- Fit a Gaussian-process surrogate and interpret its kernel
+- Derive expected improvement; extend BO to batches, constraints, fidelities
+- Build an error-bounded compact-model extraction loop
+- Decide what belongs to BO, to scripts and to an LLM agent, using measurements
 
 ---
 
@@ -330,17 +344,31 @@ Lab 9: Tutorials → Week 9 on the course site
 
 Note: Next week the same patterns go to circuits: multi-agent sizing of an SRAM cell under variability.
 
+---
+
+<!-- .slide: class="acd-closing" -->
+## Wrap-up
+
+<div class="wrap-grid">
+<div class="wrap-card"><div class="wrap-k">Lab 9</div><div class="wrap-v"><a href="../tutorials/week09/">BO vs LLM agent for device and extraction loops</a></div><div class="wrap-s"><code>bash labs/week09/run_all.sh</code></div></div>
+<div class="wrap-card"><div class="wrap-k">Read</div><div class="wrap-v"><a href="../lectures/week09/">Lecture notes, Week 9</a></div><div class="wrap-s">review questions at the end</div></div>
+<div class="wrap-card"><div class="wrap-k">Next week</div><div class="wrap-v">Week 10: Agentic Circuit Sizing &amp; Macro Closure</div><div class="wrap-s">&nbsp;</div></div>
+</div>
+
+<div class="wrap-q">Questions?</div>
 </textarea>
 </section>
 </div></div>
-<div class="acd-footer"><a href="../">&#8962; Course site</a> &middot; Week 9 — Agentic Materials Discovery &amp; TCAD</div>
 <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/markdown/markdown.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/highlight/highlight.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/notes/notes.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/math/math.js"></script>
+<script src="../assets/slides.js"></script>
 <script>
-Reveal.initialize({hash: true, slideNumber: 'c/t', width: 1280, height: 760, margin: 0.06,
+Reveal.initialize({hash: true, width: 1280, height: 720, margin: 0, center: false,
+  controls: true, controlsTutorial: false, progress: true, slideNumber: false, transition: 'fade',
+  transitionSpeed: 'fast', pdfSeparateFragments: false,
   plugins: [RevealMarkdown, RevealHighlight, RevealNotes, RevealMath.KaTeX]});
 </script>
 </body>

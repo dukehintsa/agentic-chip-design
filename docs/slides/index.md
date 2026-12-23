@@ -1,6 +1,29 @@
 # Slides
 
-reveal.js decks. Use arrow keys to navigate. Press `s` for speaker notes, `f` for fullscreen, `o` for overview. Append `?print-pdf` to the URL and print to get a PDF.
+Lecture decks (16:9, reveal.js), one per week. Every deck follows the same template:
+
+- a title slide
+- a learning-objectives slide
+- content slides with a header bar and a footer showing the course, week and slide number
+- a closing slide that links this week's lab, the lecture notes and next week's topic
+
+| Key | Action |
+|---|---|
+| ← → / space | navigate |
+| `s` | speaker notes |
+| `f` | fullscreen |
+| `o` | overview |
+
+**PDF handouts:** open a deck with `?print-pdf` after `.html` (for example `week06.html?print-pdf`), then print to PDF from Chrome or Edge, landscape, no margins.
+
+!!! note "Editing slides"
+    Slides are written in Markdown in `slides/weekNN.md`, and `python tools/build_slides.py` turns them into HTML. The template lives in three files:
+
+    - `tools/build_slides.py`: title and closing slides, plus course metadata such as instructor and institution
+    - `docs/assets/slides.css`: colors and layout
+    - `docs/assets/slides.js`: header/footer, figure layout, auto-shrink
+
+    A slide with text plus one image becomes a two-column layout automatically. A `> quote` becomes a "key idea" box.
 
 | Week | Deck |
 |---|---|

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Week 4 — Digital logic, RTL &amp; verification</title>
+<title>Week 4 · Digital Logic, RTL &amp; Verification</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reset.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/theme/white.css">
@@ -11,14 +11,16 @@
 <link rel="stylesheet" href="../assets/slides.css">
 </head>
 <body>
-<div class="reveal"><div class="slides">
+<div class="reveal" data-acd-week="4" data-acd-course="Agentic Chip Design: Atoms to Systems" data-acd-short="Week 4 · Digital Logic, RTL &amp; Verification"><div class="slides">
 <section data-markdown data-separator="^\n---\n" data-separator-vertical="^\n--\n" data-separator-notes="^Note:">
 <textarea data-template>
-# Week 4 — Digital logic, RTL & verification
+<!-- .slide: class="acd-title" -->
+<div class="ts-course">Agentic Chip Design: Atoms to Systems</div>
+<div class="ts-week">Week 4</div>
+<h1>Digital Logic, RTL &amp; Verification</h1>
 
-Agentic Chip Design: Atoms to Systems
-
-Part 1 · design thread: `mac8` is verified
+<div class="ts-part">Part 1 · Physics to silicon, by hand</div>
+<div class="ts-meta">Hintsa Fisseha Hishe · Duke University</div>
 
 Note: Today we stop trusting mac8 and try to break it four different ways: simulation with a reference model, coverage, formal properties and equivalence checking. Every number on these slides comes from the lab run.
 
@@ -297,17 +299,31 @@ $$\exists x:\ \bigvee_j f_j(x)\oplus g_j(x) = 1\ ?$$
 
 Note: Next week the verified mac8 becomes sky130 gates and we time it.
 
+---
+
+<!-- .slide: class="acd-closing" -->
+## Wrap-up
+
+<div class="wrap-grid">
+<div class="wrap-card"><div class="wrap-k">Lab 4</div><div class="wrap-v"><a href="../tutorials/week04/">mac8 testbench, bug hunt, Yosys formal</a></div><div class="wrap-s"><code>bash labs/week04/run_all.sh</code></div></div>
+<div class="wrap-card"><div class="wrap-k">Read</div><div class="wrap-v"><a href="../lectures/week04/">Lecture notes, Week 4</a></div><div class="wrap-s">review questions at the end</div></div>
+<div class="wrap-card"><div class="wrap-k">Next week</div><div class="wrap-v">Week 5: Logic Synthesis &amp; Static Timing Analysis</div><div class="wrap-s">&nbsp;</div></div>
+</div>
+
+<div class="wrap-q">Questions?</div>
 </textarea>
 </section>
 </div></div>
-<div class="acd-footer"><a href="../">&#8962; Course site</a> &middot; Week 4 — Digital logic, RTL &amp; verification</div>
 <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/markdown/markdown.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/highlight/highlight.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/notes/notes.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/math/math.js"></script>
+<script src="../assets/slides.js"></script>
 <script>
-Reveal.initialize({hash: true, slideNumber: 'c/t', width: 1280, height: 760, margin: 0.06,
+Reveal.initialize({hash: true, width: 1280, height: 720, margin: 0, center: false,
+  controls: true, controlsTutorial: false, progress: true, slideNumber: false, transition: 'fade',
+  transitionSpeed: 'fast', pdfSeparateFragments: false,
   plugins: [RevealMarkdown, RevealHighlight, RevealNotes, RevealMath.KaTeX]});
 </script>
 </body>

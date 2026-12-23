@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Week 3 — Compact Models &amp; Cell Characterization</title>
+<title>Week 3 · Compact Modeling &amp; Cell Characterization</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reset.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/theme/white.css">
@@ -11,16 +11,30 @@
 <link rel="stylesheet" href="../assets/slides.css">
 </head>
 <body>
-<div class="reveal"><div class="slides">
+<div class="reveal" data-acd-week="3" data-acd-course="Agentic Chip Design: Atoms to Systems" data-acd-short="Week 3 · Compact Modeling &amp; Cell Characterization"><div class="slides">
 <section data-markdown data-separator="^\n---\n" data-separator-vertical="^\n--\n" data-separator-notes="^Note:">
 <textarea data-template>
-# Week 3 — Compact Models & Cell Characterization
+<!-- .slide: class="acd-title" -->
+<div class="ts-course">Agentic Chip Design: Atoms to Systems</div>
+<div class="ts-week">Week 3</div>
+<h1>Compact Modeling &amp; Cell Characterization</h1>
 
-Agentic Chip Design: Atoms to Systems
-
-From Id–Vg data to Verilog-A, SPICE cells, and Liberty tables
+<div class="ts-part">Part 1 · Physics to silicon, by hand</div>
+<div class="ts-meta">Hintsa Fisseha Hishe · Duke University</div>
 
 Note: The device thread continues. Week 2 produced Id–Vg from TCAD. Today we compress that into a compact model, then use industrial SKY130 models to build cells and compress those into Liberty.
+
+---
+
+## Learning objectives
+
+By the end of this week you should be able to:
+
+- Explain why circuit simulation needs compact models, and the three model families
+- Write the virtual-source current equation; describe BSIM-CMG's structure
+- Plan a staged parameter extraction with the right fitting objective
+- Simulate inverter VTC, NAND2, FO4 delay and 6T-SRAM noise margins in SPICE
+- Build and judge a small NLDM Liberty table across PVT corners
 
 ---
 
@@ -383,17 +397,31 @@ pytest tests/test_week03.py -q
 
 Note: Exercises: fit your own W2 data, sweep w_lin, size the SRAM, add the ff corner and a NAND2 arc.
 
+---
+
+<!-- .slide: class="acd-closing" -->
+## Wrap-up
+
+<div class="wrap-grid">
+<div class="wrap-card"><div class="wrap-k">Lab 3</div><div class="wrap-v"><a href="../tutorials/week03/">VS-model fit, SKY130 ngspice, mini-Liberty</a></div><div class="wrap-s"><code>bash labs/week03/run_all.sh</code></div></div>
+<div class="wrap-card"><div class="wrap-k">Read</div><div class="wrap-v"><a href="../lectures/week03/">Lecture notes, Week 3</a></div><div class="wrap-s">review questions at the end</div></div>
+<div class="wrap-card"><div class="wrap-k">Next week</div><div class="wrap-v">Week 4: Digital Logic, RTL &amp; Verification</div><div class="wrap-s">&nbsp;</div></div>
+</div>
+
+<div class="wrap-q">Questions?</div>
 </textarea>
 </section>
 </div></div>
-<div class="acd-footer"><a href="../">&#8962; Course site</a> &middot; Week 3 — Compact Models &amp; Cell Characterization</div>
 <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/markdown/markdown.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/highlight/highlight.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/notes/notes.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/math/math.js"></script>
+<script src="../assets/slides.js"></script>
 <script>
-Reveal.initialize({hash: true, slideNumber: 'c/t', width: 1280, height: 760, margin: 0.06,
+Reveal.initialize({hash: true, width: 1280, height: 720, margin: 0, center: false,
+  controls: true, controlsTutorial: false, progress: true, slideNumber: false, transition: 'fade',
+  transitionSpeed: 'fast', pdfSeparateFragments: false,
   plugins: [RevealMarkdown, RevealHighlight, RevealNotes, RevealMath.KaTeX]});
 </script>
 </body>

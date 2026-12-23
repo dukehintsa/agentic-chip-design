@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Week 14 — Benchmarks, Security &amp; the Final Capstone</title>
+<title>Week 14 · Benchmarks, Security &amp; Final Capstone</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reset.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/theme/white.css">
@@ -11,12 +11,16 @@
 <link rel="stylesheet" href="../assets/slides.css">
 </head>
 <body>
-<div class="reveal"><div class="slides">
+<div class="reveal" data-acd-week="14" data-acd-course="Agentic Chip Design: Atoms to Systems" data-acd-short="Week 14 · Benchmarks, Security &amp; Final Capstone"><div class="slides">
 <section data-markdown data-separator="^\n---\n" data-separator-vertical="^\n--\n" data-separator-notes="^Note:">
 <textarea data-template>
-# Week 14 — Benchmarks, Security & the Final Capstone
+<!-- .slide: class="acd-title" -->
+<div class="ts-course">Agentic Chip Design: Atoms to Systems</div>
+<div class="ts-week">Week 14</div>
+<h1>Benchmarks, Security &amp; Final Capstone</h1>
 
-Agentic Chip Design: Atoms to Systems
+<div class="ts-part">Part 2 · Agentic semiconductor design</div>
+<div class="ts-meta">Hintsa Fisseha Hishe · Duke University</div>
 
 Note: Last lecture. Three parts: how to measure agents honestly, how to keep them from being turned against you, and what our agents actually achieved. Then the capstone.
 
@@ -364,17 +368,31 @@ Note: 12-minute live demo, offline; 8-10 page report; repo with traces.
 
 Note: Answers in the review-question section of the lecture notes.
 
+---
+
+<!-- .slide: class="acd-closing" -->
+## Wrap-up
+
+<div class="wrap-grid">
+<div class="wrap-card"><div class="wrap-k">Lab 14</div><div class="wrap-v"><a href="../tutorials/week14/">Benchmarking and red-teaming agents</a></div><div class="wrap-s"><code>bash labs/week14/run_all.sh</code></div></div>
+<div class="wrap-card"><div class="wrap-k">Read</div><div class="wrap-v"><a href="../lectures/week14/">Lecture notes, Week 14</a></div><div class="wrap-s">review questions at the end</div></div>
+<div class="wrap-card"><div class="wrap-k">Next</div><div class="wrap-v"><a href="../capstone/">Capstone demos</a></div><div class="wrap-s">offline, verified PPA report</div></div>
+</div>
+
+<div class="wrap-q">Questions?</div>
 </textarea>
 </section>
 </div></div>
-<div class="acd-footer"><a href="../">&#8962; Course site</a> &middot; Week 14 — Benchmarks, Security &amp; the Final Capstone</div>
 <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/markdown/markdown.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/highlight/highlight.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/notes/notes.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/math/math.js"></script>
+<script src="../assets/slides.js"></script>
 <script>
-Reveal.initialize({hash: true, slideNumber: 'c/t', width: 1280, height: 760, margin: 0.06,
+Reveal.initialize({hash: true, width: 1280, height: 720, margin: 0, center: false,
+  controls: true, controlsTutorial: false, progress: true, slideNumber: false, transition: 'fade',
+  transitionSpeed: 'fast', pdfSeparateFragments: false,
   plugins: [RevealMarkdown, RevealHighlight, RevealNotes, RevealMath.KaTeX]});
 </script>
 </body>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Week 10 — Agentic Circuit Sizing &amp; Macro Closure</title>
+<title>Week 10 · Agentic Circuit Sizing &amp; Macro Closure</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reset.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/theme/white.css">
@@ -11,16 +11,30 @@
 <link rel="stylesheet" href="../assets/slides.css">
 </head>
 <body>
-<div class="reveal"><div class="slides">
+<div class="reveal" data-acd-week="10" data-acd-course="Agentic Chip Design: Atoms to Systems" data-acd-short="Week 10 · Agentic Circuit Sizing &amp; Macro Closure"><div class="slides">
 <section data-markdown data-separator="^\n---\n" data-separator-vertical="^\n--\n" data-separator-notes="^Note:">
 <textarea data-template>
-# Week 10 — Agentic Circuit Sizing & Macro Closure
+<!-- .slide: class="acd-title" -->
+<div class="ts-course">Agentic Chip Design: Atoms to Systems</div>
+<div class="ts-week">Week 10</div>
+<h1>Agentic Circuit Sizing &amp; Macro Closure</h1>
 
-Agentic Chip Design: Atoms to Systems
-
-SRAM stability, high-sigma yield, and multi-agent sizing
+<div class="ts-part">Part 2 · Agentic semiconductor design</div>
+<div class="ts-meta">Hintsa Fisseha Hishe · Duke University</div>
 
 Note: Week 9 did device loops. Today: circuits, where the spec is statistical and there are several owners of the objectives. Capstone proposals are due this week.
+
+---
+
+## Learning objectives
+
+By the end of this week you should be able to:
+
+- Pose transistor sizing as constrained optimisation
+- Analyse 6T SRAM read, write and hold stability and assist schemes
+- Relate failure probability, array size and yield (why 6σ matters)
+- Derive mean-shift importance sampling and find the most probable failure point
+- Build a guarded multi-agent sizing loop and compare it fairly with BO
 
 ---
 
@@ -303,17 +317,31 @@ Lab 10: Tutorials → Week 10 on the course site
 
 Note: Next week: agents that write RTL from specs.
 
+---
+
+<!-- .slide: class="acd-closing" -->
+## Wrap-up
+
+<div class="wrap-grid">
+<div class="wrap-card"><div class="wrap-k">Lab 10</div><div class="wrap-v"><a href="../tutorials/week10/">Multi-agent SRAM sizing under variability</a></div><div class="wrap-s"><code>bash labs/week10/run_all.sh</code></div></div>
+<div class="wrap-card"><div class="wrap-k">Read</div><div class="wrap-v"><a href="../lectures/week10/">Lecture notes, Week 10</a></div><div class="wrap-s">review questions at the end</div></div>
+<div class="wrap-card"><div class="wrap-k">Next week</div><div class="wrap-v">Week 11: Agentic Front-End: Spec → RTL → Verification</div><div class="wrap-s">&nbsp;</div></div>
+</div>
+
+<div class="wrap-q">Questions?</div>
 </textarea>
 </section>
 </div></div>
-<div class="acd-footer"><a href="../">&#8962; Course site</a> &middot; Week 10 — Agentic Circuit Sizing &amp; Macro Closure</div>
 <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/markdown/markdown.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/highlight/highlight.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/notes/notes.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/math/math.js"></script>
+<script src="../assets/slides.js"></script>
 <script>
-Reveal.initialize({hash: true, slideNumber: 'c/t', width: 1280, height: 760, margin: 0.06,
+Reveal.initialize({hash: true, width: 1280, height: 720, margin: 0, center: false,
+  controls: true, controlsTutorial: false, progress: true, slideNumber: false, transition: 'fade',
+  transitionSpeed: 'fast', pdfSeparateFragments: false,
   plugins: [RevealMarkdown, RevealHighlight, RevealNotes, RevealMath.KaTeX]});
 </script>
 </body>
